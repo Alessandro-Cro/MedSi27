@@ -7,6 +7,30 @@ body {
     align-items: center;
     height: 100vh;
     flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Avviso automatico se il telefono è tenuto in verticale */
+#rotateWarning {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    color: white;
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-size: 1.4rem;
+    padding: 20px;
+}
+
+@media screen and (max-width: 768px) and (orientation: portrait) {
+    #rotateWarning {
+        display: flex;
+    }
 }
 
 #startScreen {
@@ -14,59 +38,29 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    text-align: center;
+    padding: 20px;
 }
 
 #startScreen h1 {
-    font-size: 3rem;
+    font-size: 2.8rem;
     color: green;
+    margin-bottom: 10px;
 }
 
 #startButton {
-    padding: 10px 20px;
+    padding: 10px 25px;
     font-size: 1.2rem;
     background-color: green;
     color: white;
     border: none;
     border-radius: 5px;
     cursor: pointer;
+    margin-top: 10px;
 }
 
 #startButton:hover {
     background-color: darkgreen;
-}
-
-
-
-
-#gameOverScreen {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    text-align: center;
-    z-index: 3;
-    background: rgba(0, 0, 0, 0.8); /* Sfondo scuro trasparente */
-    color: white;
-    padding: 20px;
-    border-radius: 10px;
-}
-
-#gameOverImage {
-    width: 200px;
-    margin: 20px 0;
-}
-
-#restartGame {
-    background-color: #8B4513;
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    font-size: 16px;
-    cursor: pointer;
-    border-radius: 5px;
-}
-#restartGame:hover {
-    background-color: #5A3312;
 }
 
 #fullscreenButton {
@@ -84,11 +78,11 @@ body {
     background-color: #0056b3;
 }
 
-
 #orientationMessage {
     font-size: 16px;
     color: red;
     margin-bottom: 10px;
+    max-width: 350px;
 }
 
 #playerName {
@@ -99,21 +93,30 @@ body {
     text-align: center;
 }
 
-/**/
 #leaderboard {
     position: absolute;
     top: 10px;
     right: 10px;
     background: rgba(0, 0, 0, 0.8);
     color: white;
-    padding: 50px 30px;
-    border-radius: 5px;
+    padding: 15px 25px;
+    border-radius: 8px;
     font-size: 14px;
+    z-index: 10;
 }
 
+#leaderboard h2 {
+    margin: 0 0 8px 0;
+    font-size: 16px;
+}
+
+#leaderboard p {
+    margin: 4px 0;
+}
 
 #gameArea {
-    width: 90%; /* Più largo */
+    width: 90%;
+    max-width: 850px;
     height: 300px;
     border: 2px solid black;
     overflow: hidden;
@@ -121,30 +124,162 @@ body {
     margin: 0 auto;
     background-color: lightblue;
     display: none;
+    touch-action: manipulation;
 }
 
 #scoreArea {
     position: absolute;
     top: 10px;
-    left: 10px;
-    font-size: 1.5rem;
+    left: 0;
+    font-size: 1.4rem;
+    font-weight: bold;
     color: red;
     display: flex;
     justify-content: space-between;
     width: 100%;
-    padding: 0 10px;
+    padding: 0 15px;
     box-sizing: border-box;
+    z-index: 4;
 }
 
-#background {
+#scenery {
     position: absolute;
-    width: 200%;
-    height: 100%;
-    background: linear-gradient(to right, #a3e4d7 0%, #ffebcd 100%);
-    background-size: 200% auto;
-    animation: moveBackground 5s linear infinite;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
 }
 
+/* IL MEDICO (Griglia 3 colonne x 6 righe) */
+#dino {
+    position: absolute;
+    bottom: 20px; /* Appoggiato sopra #ground */
+    left: 10%;
+    width: 60px;  /* Larghezza di 1 singolo riquadro */
+    height: 75px; /* Altezza di 1 singolo riquadro */
+    background-image: url('images/doc1.png');
+    background-size: 180px 450px; /* 3 colonne x 60px = 180px | 6 righe x 75px = 450px */
+    background-position: 0px -150px; /* Primo frame della corsa (Riga 3, Col 1) */
+    background-repeat: no-repeat;
+    transform: scaleX(-1); /* Lo gira verso DESTRA */
+    image-rendering: pixelated;
+    z-index: 2;
+}
+
+/* AMBULANZA GIF SULLO SFONDO */
+.ambulance {
+    position: absolute;
+    bottom: 14px;
+    left: -140px;
+    width: 120px;
+    height: 120px;
+    background-image: url('images/ambulanza.gif');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: bottom;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 1;
+    animation: driveAmbulance 4.5s linear forwards;
+}
+
+@keyframes driveAmbulance {
+    from {
+        left: -140px;
+    }
+    to {
+        left: 105%;
+    }
+}
+
+#ground {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 20px;
+    background: #8B4513;
+    border-top: 2px solid #5A3312;
+    z-index: 2;
+}
+
+/* OSTACOLI (attualmente collegati al tuo cactus-sprite.png originale) */
+.cactus {
+    position: absolute;
+    bottom: 20px;
+    z-index: 2;
+    background-image: url('images/cactus-sprite.png');
+    background-size: 576px 128px;
+}
+
+.cactus.small {
+    width: 64px;
+    height: 64px;
+    background-position: -192px 0;
+}
+
+.cactus.large {
+    width: 64px;
+    height: 64px;
+    background-position: 0 0;
+}
+
+.cactus.wide {
+    width: 64px;
+    height: 64px;
+    background-position: -320px 0;
+}
+
+.cactus.ultrafast {
+    width: 64px;
+    height: 64px;
+    background-position: -256px 0;
+}
+
+#jumpButton {
+    position: absolute;
+    z-index: 3;
+    bottom: 10px;
+    right: 10px;
+    padding: 20px 40px;
+    background-color: blue;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: none;
+}
+
+#gameOverScreen {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 5;
+    background: rgba(0, 0, 0, 0.85);
+    color: white;
+    padding: 20px 30px;
+    border-radius: 10px;
+}
+
+#gameOverImage {
+    width: 200px;
+    margin: 20px 0;
+}
+
+#restartGame {
+    background-color: #8B4513;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+#restartGame:hover {
+    background-color: #5A3312;
+}
 
 .popup {
     display: none;
@@ -162,138 +297,10 @@ body {
 
 .popup button {
     margin-top: 10px;
-    padding: 5px 10px;
+    padding: 8px 16px;
     background-color: #007bff;
     color: white;
     border: none;
     border-radius: 5px;
     cursor: pointer;
-}
-
-
-@keyframes moveBackground {
-    from {
-        background-position: 0 0;
-    }
-    to {
-        background-position: -100% 0;
-    }
-}
-
-#dino {
-    position: absolute;
-    bottom: 20px; /* Appoggiato sopra #ground */
-    left: 10%;
-    width: 60px;  /* Larghezza di 1 singolo riquadro */
-    height: 75px; /* Altezza di 1 singolo riquadro */
-    background-image: url('images/doc1.png');
-    background-size: 180px 450px; /* 3 colonne x 60px = 180px | 6 righe x 75px = 450px */
-    background-position: 0px -150px; /* Primo frame della corsa (Riga 3, Col 1) */
-    background-repeat: no-repeat;
-    transform: scaleX(-1); /* Lo gira verso DESTRA! */
-    image-rendering: pixelated; /* Mantiene i pixel nitidi senza sfocarli */
-    z-index: 2;
-}
-
-.ambulance {
-    position: absolute;
-    bottom: 14px; /* Leggermente sovrapposta al bordo strada per via dell'ombra sotto le ruote */
-    left: -140px;
-    width: 120px;
-    height: 120px;
-    background-image: url('images/ambulanza.gif');
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: bottom;
-    image-rendering: pixelated;
-    z-index: 1; /* Dietro al medico (z-index: 2) */
-    animation: driveAmbulance 4.5s linear forwards;
-}
-
-@keyframes driveAmbulance {
-    from {
-        left: -140px;
-    }
-    to {
-        left: 105%;
-    }
-}
-
-#ground {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%; /* Occupa tutta la larghezza dello spazio di gioco */
-    height: 20px; /* Altezza della terra */
-    background: #8B4513; /* Colore marrone per la terra */
-    border-top: 2px solid #5A3312; /* Bordo più scuro per dare contrasto */
-    z-index: 1; /* Posizioniamolo sotto dinosauro e cactus */
-}
-
-
-.cactus {
-    position: absolute;
-    bottom: 0px;
-    z-index: 2;
-    background-image: url('images/cactus-sprite.png'); /* Sprite sheet dei cactus */
-    background-size: 576px 128px; /* Dimensione completa dello sprite */
-}
-
-.cactus.small {
-    width: 64px;
-    height: 64px;
-    background-position: -192px 0; /* 4° frame */
-}
-
-.cactus.large {
-    width: 64px;
-    height: 64px;
-    background-position: 0 0; /* 1° frame */
-}
-
-.cactus.wide {
-    width: 64px;
-    height: 64px;
-    background-position: -320px 0; /* 6° frame */
-}
-
-.cactus.ultrafast {
-    width: 64px;
-    height: 64px;
-    background-position: -256px 0; /* 5° frame */
-}
-
-
-#jumpButton {
-    position: absolute;
-    z-index: 3;
-    bottom: 10px;
-    right: 10px;
-    padding: 20px 40px; /* Ingrandito */
-    background-color: blue;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    display: none;
-}
-
-.message-box {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(0, 0, 0, 0.8);
-    color: white;
-    padding: 20px 40px;
-    border-radius: 10px;
-    font-size: 24px; /* Testo più grande */
-    text-align: center;
-    z-index: 5; /* Sopra tutto */
-    display: none; /* Nascondiamo inizialmente */
-}
-
-.message-box img {
-    margin-top: 20px;
-    max-width: 100px;
 }
