@@ -3,17 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Medsi27 Run</title>
+    <title>Medicina Run</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Avviso rotazione schermo per smartphone in verticale -->
     <div id="rotateWarning">
         <p>📱 Ruota il telefono in orizzontale per giocare!</p>
     </div>
 
     <div id="startScreen">
-        <h1>🩺 Medsi27 Run 🩺</h1>
+        <h1>🩺 Medicina Run</h1>
         <p id="orientationMessage">Se giochi da telefono, mettilo in orizzontale e attiva lo schermo intero!</p>
         <input type="text" id="playerName" maxlength="15" placeholder="Inserisci il tuo nome">
         <button id="startButton">Gioca</button>
@@ -34,8 +33,15 @@
             <span id="score">Punti: 0</span>
         </div>
 
-        <div id="scenery"></div>
+        <!-- Sfondo lontano: palazzi, alberi, ospedale -->
+        <div id="skyline"></div>
 
+        <!-- Corsia stradale dietro al marciapiede (dove passano ambulanza e auto) -->
+        <div id="road">
+            <div id="roadLines"></div>
+        </div>
+
+        <!-- Marciapiede in primo piano -->
         <div id="dino" class="dino"></div>
         <div id="ground"></div>
         <button id="jumpButton">Salta</button>
