@@ -114,14 +114,14 @@ body {
 }
 
 #gameArea {
-    width: 90%;
-    max-width: 850px;
-    height: 310px;
+    width: 92%;
+    max-width: 880px;
+    height: 350px;
     border: 2px solid #222;
     overflow: hidden;
     position: relative;
     margin: 0 auto;
-    background: linear-gradient(to bottom, #7ec8e3 0%, #c8e6f5 65%, #a8d5ba 100%);
+    background: linear-gradient(to bottom, #7ec8e3 0%, #cce8f4 70%, #b8dce8 100%);
     display: none;
     touch-action: manipulation;
 }
@@ -141,102 +141,86 @@ body {
     z-index: 6;
 }
 
-/* --- 1. SFONDO LONTANO (Palazzi, Alberi, Ospedale) --- */
-#skyline {
+/* --- 1. CIELO E PEGASO 2 IN VOLO --- */
+#sky {
     position: absolute;
-    bottom: 68px; /* Appoggiato subito dietro la strada */
+    top: 0;
     left: 0;
     width: 100%;
     height: 150px;
     pointer-events: none;
+    z-index: 2;
+}
+
+/* Sprite sheet pegaso2.png: griglia 2x2 */
+.helicopter {
+    position: absolute;
+    top: 22px;
+    width: 150px;
+    height: 56px;
+    background-image: url('images/pegaso2.png');
+    background-size: 200% 200%;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Pegaso verso DESTRA (Riga superiore dello sprite sheet: y = 0%) */
+.helicopter.dir-right {
+    left: -170px;
+    animation: flyHeliRight 6.5s linear forwards, rotorRight 0.14s steps(1) infinite;
+}
+
+/* Pegaso verso SINISTRA (Riga inferiore dello sprite sheet: y = 100%, scritte leggibili!) */
+.helicopter.dir-left {
+    left: 105%;
+    animation: flyHeliLeft 6.5s linear forwards, rotorLeft 0.14s steps(1) infinite;
+}
+
+@keyframes rotorRight {
+    0%, 49% { background-position: 0% 0%; }
+    50%, 100% { background-position: 100% 0%; }
+}
+
+@keyframes rotorLeft {
+    0%, 49% { background-position: 0% 100%; }
+    50%, 100% { background-position: 100% 100%; }
+}
+
+@keyframes flyHeliRight {
+    0%   { left: -170px; transform: translateY(0px); }
+    50%  { transform: translateY(5px); }
+    100% { left: 105%; transform: translateY(0px); }
+}
+
+@keyframes flyHeliLeft {
+    0%   { left: 105%; transform: translateY(0px); }
+    50%  { transform: translateY(5px); }
+    100% { left: -170px; transform: translateY(0px); }
+}
+
+/* --- 2. OSPEDALE LE SCOTTE FISSO SULLO SFONDO --- */
+#hospitalBg {
+    position: absolute;
+    bottom: 94px; /* Appoggiato subito dietro la strada (marciapiede 34px + strada 64px - 4px overlap) */
+    right: 6%;
+    width: 390px;
+    height: 150px;
+    background-image: url('images/lescottine0.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: bottom right;
+    pointer-events: none;
     z-index: 1;
-    overflow: hidden;
 }
 
-/* Elementi generati nello skyline */
-.bg-building {
-    position: absolute;
-    bottom: 0;
-    background-color: #90a4ae;
-    border: 2px solid #607d8b;
-    border-bottom: none;
-    background-image: radial-gradient(#eceff1 2px, transparent 2px);
-    background-size: 14px 18px;
-    animation: scrollSkyline 16s linear forwards;
-}
-
-.bg-tree {
-    position: absolute;
-    bottom: 0;
-    width: 34px;
-    height: 55px;
-    animation: scrollSkyline 16s linear forwards;
-}
-
-/* Chioma e tronco dell'albero in CSS puro */
-.bg-tree::before {
-    content: "";
-    position: absolute;
-    bottom: 16px;
-    left: 2px;
-    width: 30px;
-    height: 34px;
-    background: #2e7d32;
-    border-radius: 50% 50% 40% 40%;
-    border: 2px solid #1b5e20;
-}
-
-.bg-tree::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 13px;
-    width: 8px;
-    height: 18px;
-    background: #5d4037;
-}
-
-/* Ospedale sullo sfondo (puoi sostituirlo con images/ospedale.png quando vuoi!) */
-.bg-hospital {
-    position: absolute;
-    bottom: 0;
-    width: 130px;
-    height: 105px;
-    background-color: #f5f5f5;
-    border: 2px solid #bdbdbd;
-    border-bottom: none;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding-top: 10px;
-    box-sizing: border-box;
-    animation: scrollSkyline 16s linear forwards;
-}
-
-.bg-hospital::before {
-    content: "✚";
-    color: #d32f2f;
-    font-size: 28px;
-    font-weight: bold;
-    background: white;
-    border: 2px solid #d32f2f;
-    border-radius: 6px;
-    padding: 0 6px;
-    line-height: 1.1;
-}
-
-@keyframes scrollSkyline {
-    from { left: 105%; }
-    to { left: -180px; }
-}
-
-/* --- 2. STRADA ASFALTATA DI FIANCO AL MARCIAPIEDE --- */
+/* --- 3. STRADA ASFALTATA AMPLIATA --- */
 #road {
     position: absolute;
-    bottom: 24px; /* Subito sopra il marciapiede (alto 24px) */
+    bottom: 34px; /* Subito sopra il marciapiede (34px) */
     left: 0;
     width: 100%;
-    height: 44px; /* Corsia stradale */
+    height: 64px; /* Strada ben più ampia per ospitare comodamente l'ambulanza */
     background-color: #37474f;
     border-top: 3px solid #263238;
     z-index: 2;
@@ -245,32 +229,32 @@ body {
 
 #roadLines {
     position: absolute;
-    top: 50%;
+    top: 52%;
     left: 0;
     width: 200%;
-    height: 4px;
+    height: 5px;
     transform: translateY(-50%);
     background: repeating-linear-gradient(
         to right,
         #eceff1 0px,
-        #eceff1 32px,
-        transparent 32px,
-        transparent 68px
+        #eceff1 36px,
+        transparent 36px,
+        transparent 76px
     );
-    animation: scrollRoadLines 1.2s linear infinite;
+    animation: scrollRoadLines 1.1s linear infinite;
 }
 
 @keyframes scrollRoadLines {
     from { transform: translate(0, -50%); }
-    to { transform: translate(-68px, -50%); }
+    to { transform: translate(-76px, -50%); }
 }
 
-/* AMBULANZA INGRANDITA SULLA STRADA */
+/* AMBULANZA SULLA STRADA */
 .ambulance {
     position: absolute;
-    bottom: 4px; /* Appoggiata sull'asfalto della strada */
-    width: 175px; /* Ingrandita da 120px a 175px! */
-    height: 175px;
+    bottom: 6px; /* Centrata bene sulla carreggiata della strada */
+    width: 165px;
+    height: 165px;
     background-image: url('images/ambulanza.gif');
     background-size: contain;
     background-repeat: no-repeat;
@@ -281,7 +265,7 @@ body {
 }
 
 .ambulance.dir-right {
-    left: -190px;
+    left: -180px;
     animation: driveRight 4.2s linear forwards;
 }
 
@@ -292,24 +276,24 @@ body {
 }
 
 @keyframes driveRight {
-    from { left: -190px; }
+    from { left: -180px; }
     to { left: 105%; }
 }
 
 @keyframes driveLeft {
     from { left: 105%; }
-    to { left: -190px; }
+    to { left: -180px; }
 }
 
-/* --- 3. MARCIAPIEDE IN PRIMO PIANO --- */
+/* --- 4. MARCIAPIEDE AMPLIATO IN PRIMO PIANO --- */
 #ground {
     position: absolute;
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 24px;
-    background: #9e9e9e; /* Asfalto chiaro del marciapiede */
-    border-top: 4px solid #e0e0e0; /* Cordolo bianco/chiaro del marciapiede */
+    height: 34px; /* Marciapiede più ampio (da 24px a 34px) */
+    background: #9e9e9e;
+    border-top: 5px solid #e0e0e0; /* Cordolo del marciapiede ben visibile */
     box-sizing: border-box;
     z-index: 4;
 }
@@ -317,7 +301,7 @@ body {
 /* IL MEDICO SUL MARCIAPIEDE */
 #dino {
     position: absolute;
-    bottom: 24px;
+    bottom: 34px; /* Appoggiato sopra il marciapiede (34px) */
     left: 10%;
     width: 60px;
     height: 75px;
@@ -333,7 +317,7 @@ body {
 /* OSTACOLI SUL MARCIAPIEDE */
 .cactus {
     position: absolute;
-    bottom: 16px;
+    bottom: 26px; /* Appoggiati puliti sopra il marciapiede da 34px */
     z-index: 3;
     background-image: url('images/cactus-sprite.png');
     background-size: 576px 128px;
@@ -366,9 +350,9 @@ body {
 #jumpButton {
     position: absolute;
     z-index: 5;
-    bottom: 10px;
-    right: 10px;
-    padding: 20px 40px;
+    bottom: 12px;
+    right: 12px;
+    padding: 18px 36px;
     background-color: blue;
     color: white;
     border: none;
