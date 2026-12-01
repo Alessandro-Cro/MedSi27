@@ -37,7 +37,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let shadowScore = 13;
     let gameStartTime = 0;
 
-    // Fisica del salto (calibrata sul terreno da 32px)
+    // Fisica del salto
     const GROUND_Y = 32;
     let dinoBottom = GROUND_Y;
     let velocityY = 0;
@@ -53,7 +53,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let lastFrameTime = 0;
     let animationFrameId = null;
 
-    // Gestione elicottero Pegaso 2 (1 alla volta, SX o DX)
+    // Gestione elicottero Pegaso 2
     let heliTimeoutId = null;
     let isHeliInSky = false;
 
@@ -69,8 +69,15 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let currentFrameIndex = 0;
     let spriteAnimTimer = 0;
 
-    function setDinoSprite(col, row) {
-        dino.style.backgroundPosition = `-${col * FRAME_W}px -${row * FRAME_H}px`;
+    function setDinoSprite(col, row, yTrim = 0) {
+        dino.style.backgroundPosition = `-${col * FRAME_W}px -${row * FRAME_H - yTrim}px`;
+    }
+
+    function setDeadPose() {
+        // Posa sdraiata a terra (Riga 6, Colonna 3) ben appoggiata sul viale
+        dinoBottom = GROUND_Y - 6;
+        dino.style.bottom = `${dinoBottom}px`;
+        setDinoSprite(2, 5, 3);
     }
 
     function updateScore(newScore) {
@@ -93,7 +100,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         isJumping = true;
         velocityY = JUMP_FORCE;
-        setDinoSprite(1, 5);
+        // yTrim = 3 taglia fuori la righina nera presente in fondo al riquadro di salto dello sprite sheet
+        setDinoSprite(1, 5, 3);
     }
 
     gameArea.addEventListener('touchstart', (e) => {
@@ -121,11 +129,15 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     fullscreenButton.addEventListener('click', enterFullscreen);
 
     // --- ELICOTTERO PEGASO 2 NEL CIELO (1 alla volta, SX o DX) ---
-    function clearHelicopters() {
+    function pauseHelicopterTimer() {
         if (heliTimeoutId) {
             clearTimeout(heliTimeoutId);
             heliTimeoutId = null;
         }
+    }
+
+    function clearHelicopters() {
+        pauseHelicopterTimer();
         document.querySelectorAll('.helicopter').forEach(el => el.remove());
         isHeliInSky = false;
     }
@@ -142,18 +154,21 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         sky.appendChild(heli);
 
-        setTimeout(() => {
-            if (heli.parentNode) heli.remove();
-            isHeliInSky = false;
-            scheduleHelicopter();
-        }, 6600);
+        // Rimuove l'elicottero solo al termine effettivo dell'animazione CSS (anche se era stato messo in pausa!)
+        heli.addEventListener('animationend', (e) => {
+            if (e.animationName === 'flyHeliRight' || e.animationName === 'flyHeliLeft') {
+                heli.remove();
+                isHeliInSky = false;
+                scheduleHelicopter();
+            }
+        });
     }
 
     function scheduleHelicopter() {
         if (!gameActive || isHeliInSky) return;
-        if (heliTimeoutId) clearTimeout(heliTimeoutId);
+        pauseHelicopterTimer();
 
-        const delay = Math.random() * 7000 + 4000; // Passa ogni 4 - 11 secondi
+        const delay = Math.random() * 7000 + 4000;
         heliTimeoutId = setTimeout(() => {
             spawnHelicopter();
         }, delay);
@@ -251,8 +266,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             obs.el.style.left = `${obs.x}px`;
 
             if (checkCollision(obs.el)) {
-                obs.el.remove();
-                obstacles.splice(i, 1);
+                // Non rimuoviamo l'ostacolo colpito: resta congelato lì insieme a tutto lo scenario!
                 handleLifeLost();
                 return;
             }
@@ -273,14 +287,17 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         consecutiveJumps = 0;
         updateLivesDisplay();
         gameActive = false;
+
+        // Congela tutto: loop, timer elicottero, animazioni CSS (nuvole + Pegaso) e medico sdraiato
         cancelAnimationFrame(animationFrameId);
-        clearHelicopters();
+        pauseHelicopterTimer();
+        gameArea.classList.add('paused');
+        setDeadPose();
 
         if (lives > 0) {
             document.getElementById('remainingLives').textContent = lives;
             document.getElementById('lifeLostMessage').style.display = 'block';
         } else {
-            setDinoSprite(2, 5);
             const totalDuration = Date.now() - gameStartTime;
             saveScore(score, totalDuration);
             showGameOverScreen();
@@ -290,14 +307,16 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     document.getElementById("closePopup").addEventListener("click", () => {
         document.getElementById("lifeLostMessage").style.display = "none";
         clearObstacles();
-        clearHelicopters();
         dinoBottom = GROUND_Y;
         dino.style.bottom = `${GROUND_Y}px`;
+        setDinoSprite(0, 2);
         isJumping = false;
+        gameArea.classList.remove('paused');
+
         gameActive = true;
         lastFrameTime = 0;
         nextSpawnTimer = 1.0;
-        scheduleHelicopter();
+        if (!isHeliInSky) scheduleHelicopter();
         animationFrameId = requestAnimationFrame(gameLoop);
     });
 
@@ -328,6 +347,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateScore(0);
         clearObstacles();
         clearHelicopters();
+        gameArea.classList.remove('paused');
 
         dino.style.bottom = `${GROUND_Y}px`;
         setDinoSprite(0, 2);
@@ -350,6 +370,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         cancelAnimationFrame(animationFrameId);
         clearObstacles();
         clearHelicopters();
+        gameArea.classList.remove('paused');
 
         document.getElementById('gameOverScreen').style.display = 'none';
         gameArea.style.display = 'none';
