@@ -2,45 +2,55 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dino</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Medicina Run</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- Avviso rotazione schermo per smartphone in verticale -->
+    <div id="rotateWarning">
+        <p>📱 Ruota il telefono in orizzontale per giocare!</p>
+    </div>
+
     <div id="startScreen">
-        <h1>Dino</h1>
-        <p id="orientationMessage">IMPORTANTE! Se giochi da telefono, mettilo in orizzontale per giocare! Inoltre ti consiglio di mettere la modalità a schermo intero tramite il pulsante blu!</p>
-        <input type="text" id="playerName" placeholder="Inserisci il tuo nome">
-        <button id="startButton">Start</button>
+        <h1>🩺 Medicina Run</h1>
+        <p id="orientationMessage">Se giochi da telefono, mettilo in orizzontale e attiva lo schermo intero!</p>
+        <input type="text" id="playerName" maxlength="15" placeholder="Inserisci il tuo nome">
+        <button id="startButton">Gioca</button>
         <button id="fullscreenButton">Schermo intero</button>
     </div>
 
-
     <div id="leaderboard"></div>
-    <script type="module" src="script.js"></script>
-
 
     <div id="gameArea">
-      <div id="gameOverScreen" style="display: none;">
-          <p id="gameOverText"></p>
-          <img id="gameOverImage" src="images/circle.png" style="display: none;" alt="Game Over">
-          <button id="restartGame" style="display: none;">Restart</button>
-      </div>
+        <div id="gameOverScreen" style="display: none;">
+            <p id="gameOverText"></p>
+            <img id="gameOverImage" src="images/circle.png" style="display: none;" alt="Game Over">
+            <button id="restartGame" style="display: none;">Rigioca</button>
+        </div>
+
         <div id="scoreArea">
             <span id="livesContainer">❤️❤️❤️</span>
             <span id="score">Punti: 0</span>
         </div>
+
+        <!-- Livello sfondo parallasse -->
+        <div id="scenery">
+            <div class="cloud cloud-1"></div>
+            <div class="cloud cloud-2"></div>
+            <div id="hospital"></div>
+        </div>
+
         <div id="dino" class="dino"></div>
         <div id="ground"></div>
-        <button id="jumpButton">Jump</button>
+        <button id="jumpButton">Salta</button>
     </div>
 
     <div id="lifeLostMessage" class="popup">
-      <p>Hai perso una vita! Vite rimaste: <span id="remainingLives"></span></p>
-      <button id="closePopup">OK</button>
+        <p>Hai perso una vita! Vite rimaste: <span id="remainingLives"></span></p>
+        <button id="closePopup">Continua</button>
     </div>
 
     <script type="module" src="script.js"></script>
-
 </body>
 </html>
