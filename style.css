@@ -127,6 +127,11 @@ body {
     touch-action: manipulation;
 }
 
+/* CONGELA TUTTE LE ANIMAZIONI CSS QUANDO SI PERDE UNA VITA O AL GAME OVER */
+#gameArea.paused * {
+    animation-play-state: paused !important;
+}
+
 #scoreArea {
     position: absolute;
     top: 10px;
@@ -142,7 +147,69 @@ body {
     z-index: 6;
 }
 
-/* --- 1. CIELO E PEGASO 2 IN VOLO --- */
+/* --- 1. NUVOLE LENTE IN SECONDO PIANO --- */
+#cloudsLayer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 150px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.bg-cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 50px;
+    left: 105%;
+}
+
+.bg-cloud::before,
+.bg-cloud::after {
+    content: "";
+    position: absolute;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+}
+
+.cloud-1 {
+    top: 24px;
+    width: 86px;
+    height: 26px;
+    animation: driftClouds 28s linear infinite;
+}
+.cloud-1::before { width: 38px; height: 38px; top: -18px; left: 14px; }
+.cloud-1::after  { width: 28px; height: 28px; top: -11px; left: 42px; }
+
+.cloud-2 {
+    top: 62px;
+    width: 68px;
+    height: 22px;
+    opacity: 0.75;
+    animation: driftClouds 36s linear infinite;
+    animation-delay: -12s;
+}
+.cloud-2::before { width: 30px; height: 30px; top: -14px; left: 10px; }
+.cloud-2::after  { width: 22px; height: 22px; top: -9px; left: 32px; }
+
+.cloud-3 {
+    top: 38px;
+    width: 78px;
+    height: 24px;
+    opacity: 0.8;
+    animation: driftClouds 32s linear infinite;
+    animation-delay: -23s;
+}
+.cloud-3::before { width: 34px; height: 34px; top: -16px; left: 12px; }
+.cloud-3::after  { width: 25px; height: 25px; top: -10px; left: 38px; }
+
+@keyframes driftClouds {
+    from { left: 105%; }
+    to   { left: -120px; }
+}
+
+/* --- 2. CIELO E PEGASO 2 IN VOLO --- */
 #sky {
     position: absolute;
     top: 0;
@@ -155,7 +222,7 @@ body {
 
 .helicopter {
     position: absolute;
-    top: 20px;
+    top: 18px;
     width: 145px;
     height: 54px;
     background-image: url('images/pegaso2.png');
@@ -197,50 +264,49 @@ body {
     100% { left: -165px; transform: translateY(0px); }
 }
 
-/* --- 2. CONTESTO VISIVO + OSPEDALE LE SCOTTE IN LONTANANZA --- */
-/* Collina chiara sullo sfondo dietro l'ospedale */
+/* --- 3. CONTESTO VISIVO + OSPEDALE LE SCOTTE PIÙ IN ALTO SULLA COLLINA --- */
 #bgHillFar {
     position: absolute;
-    bottom: 34px;
+    bottom: 36px;
     left: -5%;
     width: 110%;
-    height: 115px;
+    height: 142px; /* Collina più alta */
     background: linear-gradient(to bottom, #9ccc65 0%, #7cb342 100%);
-    border-radius: 55% 45% 0 0 / 35% 45% 0 0;
+    border-radius: 55% 45% 0 0 / 38% 48% 0 0;
     pointer-events: none;
     z-index: 1;
 }
 
-/* Ospedale Le Scotte ridimensionato per sembrare più lontano e poggiato sulla collina */
+/* Ospedale Le Scotte posizionato più in alto sulla collina */
 #hospitalBg {
     position: absolute;
-    bottom: 54px;
+    bottom: 84px; /* Alzato da 54px a 84px */
     right: 8%;
-    width: 310px;
-    height: 118px;
+    width: 300px;
+    height: 114px;
     background-image: url('images/lescottine0.png');
     background-size: contain;
     background-repeat: no-repeat;
     background-position: bottom right;
-    opacity: 0.92;
+    opacity: 0.94;
     pointer-events: none;
     z-index: 2;
 }
 
-/* Prato / aiuola intermedia che raccorda l'ospedale al marciapiede */
+/* Prato / pendio verde che collega l'ospedale in alto al marciapiede */
 #bgMeadow {
     position: absolute;
     bottom: 32px;
     left: 0;
     width: 100%;
-    height: 28px;
-    background: linear-gradient(to bottom, #689f38 0%, #558b2f 100%);
-    border-top: 2px solid #8bc34a;
+    height: 56px; /* Alzato per raccordare la base dell'ospedale al marciapiede */
+    background: linear-gradient(to bottom, #7cb342 0%, #558b2f 100%);
+    border-top: 2px solid #9ccc65;
     pointer-events: none;
     z-index: 2;
 }
 
-/* --- 3. VIALE / MARCIAPIEDE IN PRIMO PIANO --- */
+/* --- 4. VIALE / MARCIAPIEDE IN PRIMO PIANO --- */
 #ground {
     position: absolute;
     bottom: 0;
