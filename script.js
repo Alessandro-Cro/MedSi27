@@ -428,12 +428,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 entries.sort((a, b) => b.score - a.score);
 
                 const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
-                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2>";
+                leaderboard.innerHTML = "<h2>🏆 Top 5 🏆</h2>";
                 entries.forEach((entry, i) => {
                     leaderboard.innerHTML += `<p>${medals[i]} ${entry.name} - <strong>${entry.score}</strong> pt</p>`;
                 });
             } else {
-                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2><p>Nessun punteggio</p>";
+                leaderboard.innerHTML = "<h2>🏆 Top 5 🏆</h2><p>Nessun punteggio</p>";
             }
         }).catch((error) => {
             console.error("Errore Firebase Leaderboard:", error);
