@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Medicina Run</title>
+    <title>MedSi27 Run</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
     </div>
 
     <div id="startScreen">
-        <h1>🩺 Medicina Run</h1>
+        <h1>🩺 MedSi27 Run 🏥</h1>
         <p id="orientationMessage">Se giochi da telefono, mettilo in orizzontale e attiva lo schermo intero!</p>
         <input type="text" id="playerName" maxlength="15" placeholder="Inserisci il tuo nome">
         <button id="startButton">Gioca</button>
@@ -36,15 +36,12 @@
         <!-- Cielo in alto: dove passa Pegaso 2 -->
         <div id="sky"></div>
 
-        <!-- Ospedale Le Scotte fisso sullo sfondo -->
+        <!-- Contesto paesaggistico di sfondo (collina + prato + alberelli) -->
+        <div id="bgHillFar"></div>
         <div id="hospitalBg"></div>
+        <div id="bgMeadow"></div>
 
-        <!-- Strada asfaltata dietro al marciapiede (dove passa l'ambulanza) -->
-        <div id="road">
-            <div id="roadLines"></div>
-        </div>
-
-        <!-- Marciapiede in primo piano -->
+        <!-- Viale / Marciapiede in primo piano -->
         <div id="dino" class="dino"></div>
         <div id="ground"></div>
         <button id="jumpButton">Salta</button>
