@@ -52,16 +52,19 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let nextSpawnTimer = 0;
     let lastFrameTime = 0;
     let animationFrameId = null;
+
+    // Gestione ambulanza singola
     let bgEventTimeoutId = null;
+    let isAmbulanceActive = false;
 
     // Animazione sprite medico (griglia 3 colonne x 6 righe, frame 60x75px)
     const FRAME_W = 60;
     const FRAME_H = 75;
     const runFrames = [
-        { col: 0, row: 2 }, // Riga 3, Col 1
-        { col: 1, row: 2 }, // Riga 3, Col 2
-        { col: 2, row: 2 }, // Riga 3, Col 3
-        { col: 1, row: 2 }  // Passo intermedio
+        { col: 0, row: 2 },
+        { col: 1, row: 2 },
+        { col: 2, row: 2 },
+        { col: 1, row: 2 }
     ];
     let currentFrameIndex = 0;
     let spriteAnimTimer = 0;
@@ -91,7 +94,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         isJumping = true;
         velocityY = JUMP_FORCE;
-        setDinoSprite(1, 5); // Frame salto (Riga 6, Col 2)
+        setDinoSprite(1, 5);
     }
 
     // Controlli
@@ -120,28 +123,48 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
     fullscreenButton.addEventListener('click', enterFullscreen);
 
-    // Eventi di sfondo (Ambulanza GIF)
+    // --- GESTIONE AMBULANZA SINGOLA (SX O DX CASUALE) ---
+    function clearAmbulances() {
+        if (bgEventTimeoutId) {
+            clearTimeout(bgEventTimeoutId);
+            bgEventTimeoutId = null;
+        }
+        document.querySelectorAll('.ambulance').forEach(el => el.remove());
+        isAmbulanceActive = false;
+    }
+
     function spawnAmbulance() {
+        if (!gameActive || isAmbulanceActive) return;
+
         const container = scenery || gameArea;
         if (!container) return;
 
+        isAmbulanceActive = true;
         const vehicle = document.createElement('div');
         vehicle.classList.add('ambulance');
+
+        // 50% probabilità verso destra, 50% verso sinistra
+        const goRight = Math.random() < 0.5;
+        vehicle.classList.add(goRight ? 'dir-right' : 'dir-left');
+
         container.appendChild(vehicle);
 
+        // Quando finisce la corsa (4.5s), rimuove l'ambulanza e programma la prossima
         setTimeout(() => {
             if (vehicle.parentNode) vehicle.remove();
-        }, 4650);
+            isAmbulanceActive = false;
+            scheduleBackgroundEvents();
+        }, 4600);
     }
 
     function scheduleBackgroundEvents() {
-        if (!gameActive) return;
+        if (!gameActive || isAmbulanceActive) return;
+        if (bgEventTimeoutId) clearTimeout(bgEventTimeoutId);
 
-        const delay = Math.random() * 6000 + 4000; // Passa ogni 4-10 secondi
+        // Intervallo casuale tra 5 e 13 secondi
+        const delay = Math.random() * 8000 + 5000;
         bgEventTimeoutId = setTimeout(() => {
-            if (!gameActive) return;
             spawnAmbulance();
-            scheduleBackgroundEvents();
         }, delay);
     }
 
@@ -262,13 +285,13 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateLivesDisplay();
         gameActive = false;
         cancelAnimationFrame(animationFrameId);
-        if (bgEventTimeoutId) clearTimeout(bgEventTimeoutId);
+        clearAmbulances();
 
         if (lives > 0) {
             document.getElementById('remainingLives').textContent = lives;
             document.getElementById('lifeLostMessage').style.display = 'block';
         } else {
-            setDinoSprite(2, 5); // Medico steso a terra (Riga 6, Col 3)
+            setDinoSprite(2, 5);
             const totalDuration = Date.now() - gameStartTime;
             saveScore(score, totalDuration);
             showGameOverScreen();
@@ -278,6 +301,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     document.getElementById("closePopup").addEventListener("click", () => {
         document.getElementById("lifeLostMessage").style.display = "none";
         clearObstacles();
+        clearAmbulances();
         dinoBottom = GROUND_Y;
         dino.style.bottom = `${GROUND_Y}px`;
         isJumping = false;
@@ -314,6 +338,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateLivesDisplay();
         updateScore(0);
         clearObstacles();
+        clearAmbulances();
 
         dino.style.bottom = `${GROUND_Y}px`;
         setDinoSprite(0, 2);
@@ -327,8 +352,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameActive = true;
         gameStartTime = Date.now();
 
-        if (bgEventTimeoutId) clearTimeout(bgEventTimeoutId);
-        spawnAmbulance(); // Fa passare subito una prima ambulanza all'avvio così la vedi subito!
         scheduleBackgroundEvents();
         animationFrameId = requestAnimationFrame(gameLoop);
     }
@@ -336,8 +359,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     function resetGame() {
         gameActive = false;
         cancelAnimationFrame(animationFrameId);
-        if (bgEventTimeoutId) clearTimeout(bgEventTimeoutId);
         clearObstacles();
+        clearAmbulances();
 
         document.getElementById('gameOverScreen').style.display = 'none';
         gameArea.style.display = 'none';
@@ -375,7 +398,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             } else {
                 leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2><p>Nessun punteggio</p>";
             }
-        }).catch(() => {
+        }).catch((error) => {
+            console.error("Errore Firebase Leaderboard:", error);
             leaderboard.innerHTML = "<p>Classifica non disponibile</p>";
         });
     }
@@ -394,9 +418,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 set(playerRef, {
                     score: finalScore,
                     duration: Math.round(durationMs)
-                }).then(() => updateLeaderboard());
+                }).then(() => updateLeaderboard())
+                  .catch((err) => console.error("Errore salvataggio punteggio:", err));
             }
-        });
+        }).catch((err) => console.error("Errore lettura record:", err));
     }
 
     startButton.addEventListener("click", () => {
