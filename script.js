@@ -1,457 +1,421 @@
-const startScreen = document.getElementById('startScreen');
-const startButton = document.getElementById('startButton');
-const gameArea = document.getElementById('gameArea');
-const dino = document.getElementById('dino');
-const jumpButton = document.getElementById('jumpButton');
-const livesContainer = document.getElementById('livesContainer');
-const scoreDisplay = document.getElementById('score');
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
 
+(() => {
+    // Configurazione Firebase
+    const firebaseConfig = {
+        apiKey: "AIzaSyB4hmY1DIjID2DuYyiXTFZDUP3dNIU8V1s",
+        authDomain: "dino-8148f.firebaseapp.com",
+        databaseURL: "https://dino-8148f-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "dino-8148f",
+        storageBucket: "dino-8148f.appspot.com",
+        messagingSenderId: "250616453153",
+        appId: "1:250616453153:web:bbf29808a8b869a0a9eb60",
+        measurementId: "G-PW9C89WJ74"
+    };
 
-let isJumping = false;
-let isHoldingJump = false;
-let score = 0;
-let lives = 3;
-let gameInterval;
-let cactusInterval;
-let cactusCount = 0;
-let consecutiveJumps = 0; // Nuova variabile per tracciare i salti consecutivi
-let gameActive = false;
-let playerName = ""; // Variabile per memorizzare il nome
-let cactusTimeoutId = null;
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
 
-// Funzione per iniziare il gioco
-function startGame() {
-    playerName = document.getElementById("playerName").value.trim();
-
-    // Evita di avviare il gioco se è già attivo
-    if (gameActive) return;
-    
-    resetLives();
-    resetScore();
-    cactusCount = 0;
-    startScreen.style.display = 'none';
-    gameArea.style.display = 'block';
-    jumpButton.style.display = 'block';
-    gameActive = true;
-
-    // Cancella cactus precedenti
-    if (cactusTimeoutId) {
-        clearTimeout(cactusTimeoutId);
-    }
-
-    // Inizia a generare cactus dopo 1s
-    cactusTimeoutId = setTimeout(() => {
-        generateCactus();
-    }, 1500);
-
-    /*
-    setTimeout(() => {
-        generateCactus(); // Genera il primo cactus
-    }, 1000); // Ritardo iniziale*/
-}
-
-let dinoFrame = 4; // Inizia dal 4° frame (indice 3 perché parte da 0)
-
-// Funzione per animare il dinosauro
-function animateDino() {
-    if (isJumping) return; // Non animare la corsa durante il salto
-
-    dinoFrame = (dinoFrame + 1) % 7 + 3;
-    const xOffset = dinoFrame * 72; // Ogni frame è largo 72px
-    document.getElementById('dino').style.backgroundPosition = `-${xOffset}px 0`;
-}
-
-// Animazione della corsa: esegui ogni 100ms
-setInterval(animateDino, 100);
-
-// Funzione per gestire il salto
-function jump() {
-    if (isJumping) return; // Evita salti multipli
-
-    isJumping = true;
+    // Elementi DOM
+    const startScreen = document.getElementById('startScreen');
+    const startButton = document.getElementById('startButton');
+    const fullscreenButton = document.getElementById('fullscreenButton');
+    const playerNameInput = document.getElementById('playerName');
+    const leaderboard = document.getElementById('leaderboard');
+    const gameArea = document.getElementById('gameArea');
     const dino = document.getElementById('dino');
+    const jumpButton = document.getElementById('jumpButton');
+    const livesContainer = document.getElementById('livesContainer');
+    const scoreDisplay = document.getElementById('score');
+    const scenery = document.getElementById('scenery');
 
-    // Cambia frame al 19° (indice 18)
-    dino.style.backgroundPosition = `${-18 * 24}px 0`;
+    // Stato del gioco (protetto dentro closure IIFE)
+    let gameActive = false;
+    let playerName = "";
+    let lives = 3;
+    let score = 0;
+    let shadowScore = 13; // Controllo anti-manomissione memoria (score * 7 + 13)
+    let gameStartTime = 0;
 
-    // Simula il salto
-    let jumpHeight = 0;
-    const jumpInterval = setInterval(() => {
-        if (jumpHeight < 100) {
-            jumpHeight += 5;
-            dino.style.bottom = `${10 + jumpHeight}px`;
-        } else {
-            clearInterval(jumpInterval);
-            descend();
+    // Fisica del salto
+    const GROUND_Y = 20;
+    let dinoBottom = GROUND_Y;
+    let velocityY = 0;
+    const GRAVITY = -0.68;
+    const JUMP_FORCE = 13.5;
+    let isJumping = false;
+
+    // Ostacoli e timing
+    let obstacles = [];
+    let cactusCount = 0;
+    let consecutiveJumps = 0;
+    let nextSpawnTimer = 0;
+    let lastFrameTime = 0;
+    let animationFrameId = null;
+    let bgEventTimeoutId = null;
+
+    // Animazione sprite medico (griglia 3 colonne x 6 righe, frame 60x75px)
+    const FRAME_W = 60;
+    const FRAME_H = 75;
+    const runFrames = [
+        { col: 0, row: 2 }, // Riga 3, Col 1
+        { col: 1, row: 2 }, // Riga 3, Col 2
+        { col: 2, row: 2 }, // Riga 3, Col 3
+        { col: 1, row: 2 }  // Passo intermedio
+    ];
+    let currentFrameIndex = 0;
+    let spriteAnimTimer = 0;
+
+    function setDinoSprite(col, row) {
+        dino.style.backgroundPosition = `-${col * FRAME_W}px -${row * FRAME_H}px`;
+    }
+
+    function updateScore(newScore) {
+        score = newScore;
+        shadowScore = score * 7 + 13;
+        scoreDisplay.textContent = `Punti: ${score}`;
+    }
+
+    function verifyScoreIntegrity() {
+        return score * 7 + 13 === shadowScore;
+    }
+
+    function updateLivesDisplay() {
+        livesContainer.textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+    }
+
+    // Salto
+    function jump(e) {
+        if (e) e.preventDefault();
+        if (!gameActive || isJumping) return;
+
+        isJumping = true;
+        velocityY = JUMP_FORCE;
+        setDinoSprite(1, 5); // Frame salto (Riga 6, Col 2)
+    }
+
+    // Controlli (touch su tutta l'area di gioco, click, barra spaziatrice)
+    gameArea.addEventListener('touchstart', (e) => {
+        if (e.target.tagName !== 'BUTTON') jump(e);
+    }, { passive: false });
+
+    gameArea.addEventListener('mousedown', (e) => {
+        if (e.target.tagName !== 'BUTTON') jump(e);
+    });
+
+    jumpButton.addEventListener('touchstart', jump, { passive: false });
+    jumpButton.addEventListener('click', jump);
+
+    document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+            jump(e);
         }
-    }, 20);
+    });
 
-    // Funzione per la discesa
-    function descend() {
-        const descendInterval = setInterval(() => {
-            if (jumpHeight > 0) {
-                jumpHeight -= 5;
-                dino.style.bottom = `${10 + jumpHeight}px`;
+    // Fullscreen
+    function enterFullscreen() {
+        const elem = document.documentElement;
+        if (elem.requestFullscreen) elem.requestFullscreen().catch(() => {});
+        else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
+    }
+    fullscreenButton.addEventListener('click', enterFullscreen);
+
+    // Eventi di sfondo (Ambulanza GIF ed Elicottero giallo)
+    function spawnBackgroundVehicle(className, durationMs) {
+        const vehicle = document.createElement('div');
+        vehicle.classList.add(className);
+        scenery.appendChild(vehicle);
+
+        setTimeout(() => {
+            if (vehicle.parentNode) vehicle.remove();
+        }, durationMs + 150);
+    }
+
+    function scheduleBackgroundEvents() {
+        if (!gameActive) return;
+
+        const delay = Math.random() * 8000 + 6000; // Tra 6 e 14 secondi
+        bgEventTimeoutId = setTimeout(() => {
+            if (!gameActive) return;
+
+            if (Math.random() < 0.55) {
+                spawnBackgroundVehicle('ambulance', 4500);
             } else {
-                clearInterval(descendInterval);
-                isJumping = false; // Ritorna alla corsa
+                spawnBackgroundVehicle('helicopter', 7000);
             }
-        }, 20);
-    }
-}
-
-// Gestire la pressione continua del tasto Jump
-jumpButton.addEventListener('mousedown', () => {
-    isHoldingJump = true;
-});
-jumpButton.addEventListener('mouseup', () => {
-    isHoldingJump = false;
-});
-jumpButton.addEventListener('click', jump);
-
-// Funzione per generare cactus
-function generateCactus() {
-    if (!gameActive) return;
-
-    const cactus = document.createElement('div');
-    cactus.classList.add('cactus');
-    cactusCount++;
-
-    // Determina il tipo di cactus
-    let cactusType;
-    if (cactusCount > 5) {
-        const randomType = Math.random();
-        if (consecutiveJumps >= 10 && Math.random() < 0.1) {
-            cactusType = 'ultrafast'; // Cactus ultraveloce
-        } else if (randomType < 0.5) {
-            cactusType = 'small'; // Cactus piccolo
-        } else if (randomType < 0.8) {
-            cactusType = 'large'; // Cactus grande
-        } else {
-            cactusType = 'wide'; // Cactus largo
-        }
-    } else {
-        cactusType = 'small'; // Solo cactus piccoli prima del quinto
+            scheduleBackgroundEvents();
+        }, delay);
     }
 
-    // Applica la classe al cactus
-    cactus.classList.add(cactusType);
-    cactus.style.left = '100%';
-    gameArea.appendChild(cactus);
-    moveCactus(cactus, cactusType);
+    // Generazione ostacoli
+    function spawnObstacle() {
+        const el = document.createElement('div');
+        el.classList.add('cactus');
+        cactusCount++;
 
-    // Genera il prossimo cactus dopo un intervallo casuale
-    const nextCactusTime = Math.random() * (2000 - 1000) + 800; // Da 1 a 2 secondi
-    cactusTimeoutId = setTimeout(generateCactus, nextCactusTime);
-    //setTimeout(generateCactus, nextCactusTime);
-}
-
-// Funzione per muovere il cactus
-function moveCactus(cactus, cactusType) {
-    let leftPosition = 100;
-
-    // Velocità del cactus in base al tipo
-    let speed;
-    if (cactusType === 'ultrafast') {
-        speed = 4; // Velocità più alta per i cactus ultraveloci
-    } else if (Math.random() < 0.3) {
-        speed = 3; // Velocità casuale: 30% dei cactus sono più veloci
-    } else {
-        speed = 2; // Velocità normale
-    }
-
-    const interval = setInterval(() => {
-        leftPosition -= speed; // Usa la velocità determinata
-        cactus.style.left = `${leftPosition}%`;
-
-        if (leftPosition <= 0) {
-            clearInterval(interval);
-            gameArea.removeChild(cactus);
-            incrementScore();
-        }
-
-        if (leftPosition <= 10 && leftPosition >= 0 && !isJumping) {
-            loseLife();
-            clearInterval(interval);
-            gameArea.removeChild(cactus);
-        }
-    }, 20);
-}
-
-function enterFullscreen() {
-    const elem = document.documentElement; // Rende l'intera pagina fullscreen
-    if (elem.requestFullscreen) {
-        elem.requestFullscreen();
-    } else if (elem.mozRequestFullScreen) { // Per Firefox
-        elem.mozRequestFullScreen();
-    } else if (elem.webkitRequestFullscreen) { // Per Chrome, Safari e Opera
-        elem.webkitRequestFullscreen();
-    } else if (elem.msRequestFullscreen) { // Per Edge
-        elem.msRequestFullscreen();
-    }
-}
-document.getElementById("fullscreenButton").addEventListener("click", enterFullscreen);
-
-function showGameOverScreen() {
-    const gameOverText = document.getElementById('gameOverText');
-    const gameOverImage = document.getElementById('gameOverImage');
-    const restartButton = document.getElementById('restartGame');
-
-    document.getElementById('gameOverScreen').style.display = 'block';
-
-    if (playerName.toLowerCase() === " ") {
-        // Sequenza speciale per "Lara"
-        gameOverText.textContent = "Beccati questo";
-        gameOverImage.style.display = 'none';
-        restartButton.style.display = 'none';
-
-        let dots = "";
-        let dotInterval = setInterval(() => {
-            if (dots.length < 3) {
-                dots += ".";
+        let type = 'small';
+        if (cactusCount > 5) {
+            const r = Math.random();
+            if (consecutiveJumps >= 10 && Math.random() < 0.12) {
+                type = 'ultrafast';
+            } else if (r < 0.5) {
+                type = 'small';
+            } else if (r < 0.8) {
+                type = 'large';
             } else {
-                clearInterval(dotInterval);
-
-                setTimeout(() => {
-                    gameOverImage.style.display = 'block';
-
-                    setTimeout(() => {
-                        restartButton.style.display = 'block';
-                    }, 1000);
-                }, 1000);
+                type = 'wide';
             }
-            gameOverText.textContent = `Beccati questo${dots}`;
-        }, 500);
-    } else {
-        // Normale schermata di Game Over per tutti gli altri nomi
-        gameOverText.textContent = "Game Over!";
+        }
+
+        el.classList.add(type);
+        const startX = gameArea.clientWidth + 20;
+        el.style.left = `${startX}px`;
+        gameArea.appendChild(el);
+
+        // Velocità in pixel al secondo (aumenta leggermente col punteggio)
+        const difficultyBonus = Math.min(score * 3.5, 180);
+        let speed = 340 + difficultyBonus;
+        if (type === 'ultrafast') speed *= 1.45;
+        else if (Math.random() < 0.25) speed *= 1.2;
+
+        obstacles.push({ el, x: startX, speed });
+    }
+
+    function clearObstacles() {
+        obstacles.forEach(obs => obs.el.remove());
+        obstacles = [];
+    }
+
+    // Collisione precisa con margine di tolleranza (hitbox generosa)
+    function checkCollision(obsEl) {
+        const dRect = dino.getBoundingClientRect();
+        const oRect = obsEl.getBoundingClientRect();
+        const padX = 14;
+        const padY = 10;
+
+        return !(
+            dRect.right - padX < oRect.left + padX ||
+            dRect.left + padX > oRect.right - padX ||
+            dRect.bottom - padY < oRect.top + padY ||
+            dRect.top + padY > oRect.bottom - padY
+        );
+    }
+
+    // Loop principale a 60fps
+    function gameLoop(timestamp) {
+        if (!gameActive) return;
+
+        if (!lastFrameTime) lastFrameTime = timestamp;
+        const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.05); // Delta time in secondi
+        lastFrameTime = timestamp;
+
+        // 1. Fisica salto del medico
+        if (isJumping) {
+            dinoBottom += velocityY * (dt * 60);
+            velocityY += GRAVITY * (dt * 60);
+
+            if (dinoBottom <= GROUND_Y) {
+                dinoBottom = GROUND_Y;
+                velocityY = 0;
+                isJumping = false;
+            }
+            dino.style.bottom = `${dinoBottom}px`;
+        } else {
+            // 2. Animazione corsa
+            spriteAnimTimer += dt;
+            if (spriteAnimTimer >= 0.1) {
+                spriteAnimTimer = 0;
+                currentFrameIndex = (currentFrameIndex + 1) % runFrames.length;
+                const f = runFrames[currentFrameIndex];
+                setDinoSprite(f.col, f.row);
+            }
+        }
+
+        // 3. Spawn ostacoli
+        nextSpawnTimer -= dt;
+        if (nextSpawnTimer <= 0) {
+            spawnObstacle();
+            const minGap = Math.max(0.85, 1.3 - score * 0.005);
+            nextSpawnTimer = minGap + Math.random() * 0.9;
+        }
+
+        // 4. Movimento ostacoli e collisioni
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            const obs = obstacles[i];
+            obs.x -= obs.speed * dt;
+            obs.el.style.left = `${obs.x}px`;
+
+            if (checkCollision(obs.el)) {
+                obs.el.remove();
+                obstacles.splice(i, 1);
+                handleLifeLost();
+                return;
+            }
+
+            if (obs.x < -100) {
+                obs.el.remove();
+                obstacles.splice(i, 1);
+                updateScore(score + 1);
+                consecutiveJumps++;
+            }
+        }
+
+        animationFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function handleLifeLost() {
+        lives--;
+        consecutiveJumps = 0;
+        updateLivesDisplay();
+        gameActive = false;
+        cancelAnimationFrame(animationFrameId);
+        if (bgEventTimeoutId) clearTimeout(bgEventTimeoutId);
+
+        if (lives > 0) {
+            document.getElementById('remainingLives').textContent = lives;
+            document.getElementById('lifeLostMessage').style.display = 'block';
+        } else {
+            setDinoSprite(2, 5); // Medico steso a terra (Riga 6, Col 3)
+            const totalDuration = Date.now() - gameStartTime;
+            saveScore(score, totalDuration);
+            showGameOverScreen();
+        }
+    }
+
+    document.getElementById("closePopup").addEventListener("click", () => {
+        document.getElementById("lifeLostMessage").style.display = "none";
+        clearObstacles();
+        dinoBottom = GROUND_Y;
+        dino.style.bottom = `${GROUND_Y}px`;
+        isJumping = false;
+        gameActive = true;
+        lastFrameTime = 0;
+        nextSpawnTimer = 1.0;
+        scheduleBackgroundEvents();
+        animationFrameId = requestAnimationFrame(gameLoop);
+    });
+
+    function showGameOverScreen() {
+        const gameOverText = document.getElementById('gameOverText');
+        const gameOverImage = document.getElementById('gameOverImage');
+        const restartButton = document.getElementById('restartGame');
+
+        document.getElementById('gameOverScreen').style.display = 'block';
+        gameOverText.textContent = `Game Over! Punteggio: ${score}`;
         gameOverImage.style.display = 'none';
         restartButton.style.display = 'block';
     }
-} //funzione modificata
 
-function resetGame() {
-    // Ripristina le variabili di gioco
-    lives = 3;
-    score = 0;
-    cactusCount = 0;
-    consecutiveJumps = 0;
-    gameActive = false;
+    function startGame() {
+        if (gameActive) return;
 
-    // Aggiorna il contatore delle vite e del punteggio
-    updateLives();
-    resetScore();
+        lives = 3;
+        cactusCount = 0;
+        consecutiveJumps = 0;
+        dinoBottom = GROUND_Y;
+        velocityY = 0;
+        isJumping = false;
+        lastFrameTime = 0;
+        nextSpawnTimer = 1.2;
 
-    // Rimuovi tutti i cactus
-    const cacti = document.querySelectorAll('.cactus');
-    cacti.forEach(cactus => cactus.remove());
+        updateLivesDisplay();
+        updateScore(0);
+        clearObstacles();
 
-    // Nascondi lo schermo di Game Over e mostra lo schermo di start
-    document.getElementById('gameOverScreen').style.display = 'none';
-    startScreen.style.display = 'flex';
-    gameArea.style.display = 'none';
-    jumpButton.style.display = 'none';
+        dino.style.bottom = `${GROUND_Y}px`;
+        setDinoSprite(0, 2);
 
-    // Ripristina il dinosauro
-    const dino = document.getElementById('dino');
-    dino.style.bottom = '10px'; // Riporta il dinosauro alla posizione iniziale
-    dino.style.backgroundPosition = '-72px 0'; // Frame iniziale per la corsa
+        startScreen.style.display = 'none';
+        leaderboard.style.display = 'none';
+        document.getElementById('gameOverScreen').style.display = 'none';
+        gameArea.style.display = 'block';
+        jumpButton.style.display = 'block';
 
-    // Ripristina l'animazione del dinosauro
-    isJumping = false;
-    isHoldingJump = false;
-}
+        gameActive = true;
+        gameStartTime = Date.now();
 
-
-
-
-// Funzione per incrementare il punteggio
-function incrementScore() {
-    score++;
-    scoreDisplay.textContent = `Punti: ${score}`;
-    consecutiveJumps++; // Incrementa i salti consecutivi
-}
-
-// Funzione per perdere una vita
-/*function loseLife() {
-    lives--;
-    consecutiveJumps = 0; // Resetta i salti consecutivi quando si perde una vita
-    updateLives();
-    gameActive = false; // Pausa temporanea
-
-    if (lives > 0) {
-        alert(`Hai perso una vita! Vite rimaste: ${lives}`);
-
-        setTimeout(() => {
-            gameActive = true; // Riprendi il gioco
-            generateCactus(); // Genera un nuovo cactus
-        }, 1500); // Ritardo di 1,5 secondi
-    } else {
-      if (lives === 0) {
-        clearInterval(gameInterval); // Ferma il gioco
-        showGameOverScreen(); // Mostra la sequenza di Game Over
-      }
-        //gameOver();
+        if (bgEventTimeoutId) clearTimeout(bgEventTimeoutId);
+        scheduleBackgroundEvents();
+        animationFrameId = requestAnimationFrame(gameLoop);
     }
-} *///originale
 
-function loseLife() {
-    lives--;
-    consecutiveJumps = 0; // Resetta i salti consecutivi quando si perde una vita
-    updateLives();
-    gameActive = false; // Pausa temporanea
+    function resetGame() {
+        gameActive = false;
+        cancelAnimationFrame(animationFrameId);
+        if (bgEventTimeoutId) clearTimeout(bgEventTimeoutId);
+        clearObstacles();
 
-    if (lives > 0) {
-        // Mostra il popup personalizzato invece di alert()
-        document.getElementById('remainingLives').textContent = lives;
-        document.getElementById('lifeLostMessage').style.display = 'block';
-    } else {
-        clearInterval(gameInterval); // Ferma il gioco
-        saveScore(score);
-        showGameOverScreen(); // Mostra la sequenza di Game Over
-    }
-}
-
-// Funzione per chiudere il popup e riprendere il gioco senza uscire dal fullscreen
-document.getElementById("closePopup").addEventListener("click", function () {
-    document.getElementById("lifeLostMessage").style.display = "none";
-    gameActive = true; // Riprende il gioco
-    enterFullscreen(); // Rientra in fullscreen se è uscito
-    setTimeout(generateCactus, 1500); // Aspetta 1.5s prima di generare un nuovo cactus
-});
-
-
-// Funzione per aggiornare il contatore delle vite
-function updateLives() {
-    let hearts = '';
-    for (let i = 0; i < lives; i++) {
-        hearts += '❤️';
-    }
-    for (let i = lives; i < 3; i++) {
-        hearts += '🖤';
-    }
-    livesContainer.innerHTML = hearts;
-}
-
-// Funzione per resettare le vite
-function resetLives() {
-    lives = 3;
-    updateLives();
-}
-
-// Funzione per resettare il punteggio
-function resetScore() {
-    score = 0;
-    scoreDisplay.textContent = `Punti: ${score}`;
-}
-
-// Funzione per gestire il Game Over
-function gameOver() {
-    alert("Game Over! Hai perso tutte le vite.");
-    gameActive = false;
-    gameArea.style.display = 'none';
-    jumpButton.style.display = 'none';
-    startScreen.style.display = 'flex';
-
-    // Rimuovi tutti i cactus
-    const cacti = document.querySelectorAll('.cactus');
-    cacti.forEach(cactus => cactus.remove());
-}
-
-// Event listener per il bottone "Start"
-startButton.addEventListener('click', startGame);
-document.getElementById('restartGame').addEventListener('click', () => {
-    resetGame(); // Reset del gioco
-});
-
-
-
-//
-// Import Firebase
-import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
-import { getDatabase, ref, set, get, child, update } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
-
-const firebaseConfig = {
-    apiKey: "AIzaSyB4hmY1DIjID2DuYyiXTFZDUP3dNIU8V1s",
-    authDomain: "dino-8148f.firebaseapp.com",
-    databaseURL: "https://dino-8148f-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "dino-8148f",
-    storageBucket: "dino-8148f.appspot.com",
-    messagingSenderId: "250616453153",
-    appId: "1:250616453153:web:bbf29808a8b869a0a9eb60",
-    measurementId: "G-PW9C89WJ74"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
-
-// Elementi della classifica
-const leaderboard = document.getElementById("leaderboard");
-const playerNameInput = document.getElementById("playerName");
-//let playerName = "";
-
-// Funzione per aggiornare la classifica
-function updateLeaderboard() {
-    const leaderboardRef = ref(db, "leaderboard");
-    get(leaderboardRef).then((snapshot) => {
-        if (snapshot.exists()) {
-            const scores = Object.entries(snapshot.val()).map(([name, score]) => ({ name, score }));
-            scores.sort((a, b) => b.score - a.score);
-            const topScores = scores.slice(0, 3);
-
-            leaderboard.innerHTML = "<h2>🏆 Classifica 🏆</h2>";
-            topScores.forEach((entry, index) => {
-                let medal = '';
-                switch (index) {
-                    case 0:
-                        medal = '🥇';
-                        break;
-                    case 1:
-                        medal = '🥈';
-                        break;
-                    case 2:
-                        medal = '🥉';
-                        break;
-                }
-                leaderboard.innerHTML += `<p>${index + 1}. ${entry.name} - ${entry.score} punti</p>`;
-            });
-        } else {
-            leaderboard.innerHTML = "<p>Nessun punteggio registrato</p>";
-        }
-    });
-}
-
-
-
-// Funzione per salvare il punteggio
-function saveScore(score) {
-    if (playerName.trim() === "") return;
-
-    const playerRef = ref(db, "leaderboard/" + playerName);
-    get(playerRef).then((snapshot) => {
-        if (snapshot.exists()) {
-            const bestScore = snapshot.val();
-            if (score > bestScore) {
-                set(playerRef, score);
-            }
-        } else {
-            set(playerRef, score);
-        }
+        document.getElementById('gameOverScreen').style.display = 'none';
+        gameArea.style.display = 'none';
+        jumpButton.style.display = 'none';
+        startScreen.style.display = 'flex';
+        leaderboard.style.display = 'block';
         updateLeaderboard();
-    });
-}
-
-// Gestire l'inserimento del nome
-document.getElementById("startButton").addEventListener("click", () => {
-    playerName = playerNameInput.value.trim();
-    if (!playerName) {
-        alert("Inserisci un nome per giocare!");
-        return;
     }
-    startGame();
-});
 
+    document.getElementById('restartGame').addEventListener('click', resetGame);
 
+    // --- FIREBASE CLASSIFICA TOP 5 ---
+    function sanitizeName(name) {
+        return name.replace(/[.#$\[\]\/]/g, "").trim().slice(0, 15);
+    }
 
-updateLeaderboard(); // Carica la classifica inizialmente
+    function updateLeaderboard() {
+        const top5Query = query(ref(db, "leaderboard_medicina"), orderByChild("score"), limitToLast(5));
+
+        get(top5Query).then((snapshot) => {
+            if (snapshot.exists()) {
+                const entries = [];
+                snapshot.forEach((child) => {
+                    const val = child.val();
+                    const sc = typeof val === "object" ? val.score : val;
+                    entries.push({ name: child.key, score: sc });
+                });
+                entries.sort((a, b) => b.score - a.score);
+
+                const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2>";
+                entries.forEach((entry, i) => {
+                    leaderboard.innerHTML += `<p>${medals[i]} ${entry.name} - <strong>${entry.score}</strong> pt</p>`;
+                });
+            } else {
+                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2><p>Nessun punteggio</p>";
+            }
+        }).catch(() => {
+            leaderboard.innerHTML = "<p>Classifica non disponibile</p>";
+        });
+    }
+
+    function saveScore(finalScore, durationMs) {
+        if (!playerName || finalScore <= 0) return;
+        if (!verifyScoreIntegrity()) return; // Blocca alterazioni in memoria
+
+        const playerRef = ref(db, "leaderboard_medicina/" + playerName);
+        get(playerRef).then((snapshot) => {
+            const oldBest = snapshot.exists()
+                ? (typeof snapshot.val() === "object" ? snapshot.val().score : snapshot.val())
+                : 0;
+
+            if (finalScore > oldBest) {
+                set(playerRef, {
+                    score: finalScore,
+                    duration: Math.round(durationMs)
+                }).then(() => updateLeaderboard());
+            }
+        });
+    }
+
+    startButton.addEventListener("click", () => {
+        const cleaned = sanitizeName(playerNameInput.value);
+        if (cleaned.length < 2) {
+            alert("Inserisci un nome valido (almeno 2 caratteri)!");
+            return;
+        }
+        playerName = cleaned;
+        startGame();
+    });
+
+    // Caricamento iniziale classifica
+    updateLeaderboard();
+})();
