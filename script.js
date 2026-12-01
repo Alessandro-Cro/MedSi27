@@ -69,15 +69,15 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let currentFrameIndex = 0;
     let spriteAnimTimer = 0;
 
-    function setDinoSprite(col, row, yTrim = 0) {
-        dino.style.backgroundPosition = `-${col * FRAME_W}px -${row * FRAME_H - yTrim}px`;
+    function setDinoSprite(col, row, yTrim = 0, xOffset = 0) {
+        dino.style.backgroundPosition = `-${col * FRAME_W + xOffset}px -${row * FRAME_H - yTrim}px`;
     }
 
     function setDeadPose() {
         // Posa sdraiata a terra (Riga 6, Colonna 3) ben appoggiata sul viale
         dinoBottom = GROUND_Y - 6;
         dino.style.bottom = `${dinoBottom}px`;
-        setDinoSprite(1, 5, -4);
+        setDinoSprite(2, 5, 3);
     }
 
     function updateScore(newScore) {
@@ -100,8 +100,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         isJumping = true;
         velocityY = JUMP_FORCE;
-        // yTrim = 3 taglia fuori la righina nera presente in fondo al riquadro di salto dello sprite sheet
-        setDinoSprite(1, 5, 3);
+        // xOffset = 6 taglia fuori la righina verticale nera a sinistra nel frame di salto
+        setDinoSprite(1, 5, 3, 6);
     }
 
     gameArea.addEventListener('touchstart', (e) => {
@@ -154,7 +154,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         sky.appendChild(heli);
 
-        // Rimuove l'elicottero solo al termine effettivo dell'animazione CSS (anche se era stato messo in pausa!)
         heli.addEventListener('animationend', (e) => {
             if (e.animationName === 'flyHeliRight' || e.animationName === 'flyHeliLeft') {
                 heli.remove();
@@ -266,7 +265,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             obs.el.style.left = `${obs.x}px`;
 
             if (checkCollision(obs.el)) {
-                // Non rimuoviamo l'ostacolo colpito: resta congelato lì insieme a tutto lo scenario!
                 handleLifeLost();
                 return;
             }
@@ -288,7 +286,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateLivesDisplay();
         gameActive = false;
 
-        // Congela tutto: loop, timer elicottero, animazioni CSS (nuvole + Pegaso) e medico sdraiato
         cancelAnimationFrame(animationFrameId);
         pauseHelicopterTimer();
         gameArea.classList.add('paused');
