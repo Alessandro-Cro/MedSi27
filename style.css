@@ -182,14 +182,41 @@ body {
 
 #dino {
     position: absolute;
-    bottom: 20px;
+    bottom: 20px; /* Appoggiato sopra #ground */
     left: 10%;
-    width: 72px; /* Ogni frame è largo 24px */
-    height: 72px; /* Altezza dello sprite */
-    background-image: url('images/dino-sprite.png'); /* Sprite sheet del dinosauro */
-    background-size: 1728px 72px; /* Dimensione completa dello sprite */
-    background-position: 0 0; /* Iniziamo dal primo frame */
+    width: 60px;  /* Larghezza di 1 singolo riquadro */
+    height: 75px; /* Altezza di 1 singolo riquadro */
+    background-image: url('images/doc1.png');
+    background-size: 180px 450px; /* 3 colonne x 60px = 180px | 6 righe x 75px = 450px */
+    background-position: 0px -150px; /* Primo frame della corsa (Riga 3, Col 1) */
+    background-repeat: no-repeat;
+    transform: scaleX(-1); /* Lo gira verso DESTRA! */
+    image-rendering: pixelated; /* Mantiene i pixel nitidi senza sfocarli */
     z-index: 2;
+}
+
+.ambulance {
+    position: absolute;
+    bottom: 14px; /* Leggermente sovrapposta al bordo strada per via dell'ombra sotto le ruote */
+    left: -140px;
+    width: 120px;
+    height: 120px;
+    background-image: url('images/ambulanza.gif');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: bottom;
+    image-rendering: pixelated;
+    z-index: 1; /* Dietro al medico (z-index: 2) */
+    animation: driveAmbulance 4.5s linear forwards;
+}
+
+@keyframes driveAmbulance {
+    from {
+        left: -140px;
+    }
+    to {
+        left: 105%;
+    }
 }
 
 #ground {
