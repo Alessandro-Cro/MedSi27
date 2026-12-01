@@ -27,7 +27,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const jumpButton = document.getElementById('jumpButton');
     const livesContainer = document.getElementById('livesContainer');
     const scoreDisplay = document.getElementById('score');
-    const road = document.getElementById('road');
     const sky = document.getElementById('sky');
 
     // Stato del gioco
@@ -38,8 +37,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let shadowScore = 13;
     let gameStartTime = 0;
 
-    // Fisica del salto (calibrata sul nuovo marciapiede da 34px)
-    const GROUND_Y = 34;
+    // Fisica del salto (calibrata sul terreno da 32px)
+    const GROUND_Y = 32;
     let dinoBottom = GROUND_Y;
     let velocityY = 0;
     const GRAVITY = -0.68;
@@ -54,9 +53,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let lastFrameTime = 0;
     let animationFrameId = null;
 
-    // Gestione ambulanza singola e elicottero singolo
-    let trafficTimeoutId = null;
-    let isVehicleOnRoad = false;
+    // Gestione elicottero Pegaso 2 (1 alla volta, SX o DX)
     let heliTimeoutId = null;
     let isHeliInSky = false;
 
@@ -156,52 +153,13 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         if (!gameActive || isHeliInSky) return;
         if (heliTimeoutId) clearTimeout(heliTimeoutId);
 
-        const delay = Math.random() * 8000 + 5000; // Ogni 5 - 13 secondi
+        const delay = Math.random() * 7000 + 4000; // Passa ogni 4 - 11 secondi
         heliTimeoutId = setTimeout(() => {
             spawnHelicopter();
         }, delay);
     }
 
-    // --- TRAFFICO SULLA STRADA (Ambulanza, 1 alla volta, SX o DX) ---
-    function clearRoadTraffic() {
-        if (trafficTimeoutId) {
-            clearTimeout(trafficTimeoutId);
-            trafficTimeoutId = null;
-        }
-        document.querySelectorAll('.ambulance').forEach(el => el.remove());
-        isVehicleOnRoad = false;
-    }
-
-    function spawnAmbulance() {
-        if (!gameActive || isVehicleOnRoad || !road) return;
-
-        isVehicleOnRoad = true;
-        const vehicle = document.createElement('div');
-        vehicle.classList.add('ambulance');
-
-        const goRight = Math.random() < 0.5;
-        vehicle.classList.add(goRight ? 'dir-right' : 'dir-left');
-
-        road.appendChild(vehicle);
-
-        setTimeout(() => {
-            if (vehicle.parentNode) vehicle.remove();
-            isVehicleOnRoad = false;
-            scheduleRoadTraffic();
-        }, 4300);
-    }
-
-    function scheduleRoadTraffic() {
-        if (!gameActive || isVehicleOnRoad) return;
-        if (trafficTimeoutId) clearTimeout(trafficTimeoutId);
-
-        const delay = Math.random() * 7000 + 3500; // Ogni 3.5 - 10.5 secondi
-        trafficTimeoutId = setTimeout(() => {
-            spawnAmbulance();
-        }, delay);
-    }
-
-    // --- OSTACOLI SUL MARCIAPIEDE ---
+    // --- OSTACOLI ---
     function spawnObstacle() {
         const el = document.createElement('div');
         el.classList.add('cactus');
@@ -316,7 +274,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateLivesDisplay();
         gameActive = false;
         cancelAnimationFrame(animationFrameId);
-        clearRoadTraffic();
         clearHelicopters();
 
         if (lives > 0) {
@@ -333,7 +290,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     document.getElementById("closePopup").addEventListener("click", () => {
         document.getElementById("lifeLostMessage").style.display = "none";
         clearObstacles();
-        clearRoadTraffic();
         clearHelicopters();
         dinoBottom = GROUND_Y;
         dino.style.bottom = `${GROUND_Y}px`;
@@ -341,7 +297,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameActive = true;
         lastFrameTime = 0;
         nextSpawnTimer = 1.0;
-        scheduleRoadTraffic();
         scheduleHelicopter();
         animationFrameId = requestAnimationFrame(gameLoop);
     });
@@ -372,7 +327,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateLivesDisplay();
         updateScore(0);
         clearObstacles();
-        clearRoadTraffic();
         clearHelicopters();
 
         dino.style.bottom = `${GROUND_Y}px`;
@@ -387,7 +341,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameActive = true;
         gameStartTime = Date.now();
 
-        scheduleRoadTraffic();
         scheduleHelicopter();
         animationFrameId = requestAnimationFrame(gameLoop);
     }
@@ -396,7 +349,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameActive = false;
         cancelAnimationFrame(animationFrameId);
         clearObstacles();
-        clearRoadTraffic();
         clearHelicopters();
 
         document.getElementById('gameOverScreen').style.display = 'none';
@@ -428,12 +380,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 entries.sort((a, b) => b.score - a.score);
 
                 const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
-                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2>";
+                leaderboard.innerHTML = "<h2>🏆 Top 5 MedSi27 🏆</h2>";
                 entries.forEach((entry, i) => {
                     leaderboard.innerHTML += `<p>${medals[i]} ${entry.name} - <strong>${entry.score}</strong> pt</p>`;
                 });
             } else {
-                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2><p>Nessun punteggio</p>";
+                leaderboard.innerHTML = "<h2>🏆 Top 5 MedSi27 🏆</h2><p>Nessun punteggio</p>";
             }
         }).catch((error) => {
             console.error("Errore Firebase Leaderboard:", error);
