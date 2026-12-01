@@ -28,7 +28,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const livesContainer = document.getElementById('livesContainer');
     const scoreDisplay = document.getElementById('score');
     const road = document.getElementById('road');
-    const skyline = document.getElementById('skyline');
+    const sky = document.getElementById('sky');
 
     // Stato del gioco
     let gameActive = false;
@@ -38,8 +38,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let shadowScore = 13;
     let gameStartTime = 0;
 
-    // Fisica del salto (calibrata sull'altezza del marciapiede: 24px)
-    const GROUND_Y = 24;
+    // Fisica del salto (calibrata sul nuovo marciapiede da 34px)
+    const GROUND_Y = 34;
     let dinoBottom = GROUND_Y;
     let velocityY = 0;
     const GRAVITY = -0.68;
@@ -54,11 +54,11 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let lastFrameTime = 0;
     let animationFrameId = null;
 
-    // Gestione traffico stradale (1 mezzo alla volta) e skyline
+    // Gestione ambulanza singola e elicottero singolo
     let trafficTimeoutId = null;
     let isVehicleOnRoad = false;
-    let skylineTimeoutId = null;
-    let skylineStep = 0;
+    let heliTimeoutId = null;
+    let isHeliInSky = false;
 
     // Animazione sprite medico
     const FRAME_W = 60;
@@ -123,45 +123,46 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
     fullscreenButton.addEventListener('click', enterFullscreen);
 
-    // --- SKYLINE (Alberi, Palazzi, Ospedale) ---
-    function clearSkyline() {
-        if (skylineTimeoutId) {
-            clearTimeout(skylineTimeoutId);
-            skylineTimeoutId = null;
+    // --- ELICOTTERO PEGASO 2 NEL CIELO (1 alla volta, SX o DX) ---
+    function clearHelicopters() {
+        if (heliTimeoutId) {
+            clearTimeout(heliTimeoutId);
+            heliTimeoutId = null;
         }
-        if (skyline) skyline.innerHTML = '';
+        document.querySelectorAll('.helicopter').forEach(el => el.remove());
+        isHeliInSky = false;
     }
 
-    function spawnSkylineElement() {
-        if (!gameActive || !skyline) return;
+    function spawnHelicopter() {
+        if (!gameActive || isHeliInSky || !sky) return;
 
-        skylineStep++;
-        const el = document.createElement('div');
+        isHeliInSky = true;
+        const heli = document.createElement('div');
+        heli.classList.add('helicopter');
 
-        // Ogni 5 elementi fa comparire l'Ospedale, altrimenti alterna alberi e palazzi
-        if (skylineStep % 5 === 0) {
-            el.classList.add('bg-hospital');
-        } else if (Math.random() < 0.55) {
-            el.classList.add('bg-tree');
-        } else {
-            el.classList.add('bg-building');
-            const w = Math.floor(Math.random() * 45) + 55; // 55-100px
-            const h = Math.floor(Math.random() * 55) + 75; // 75-130px
-            el.style.width = `${w}px`;
-            el.style.height = `${h}px`;
-        }
+        const goRight = Math.random() < 0.5;
+        heli.classList.add(goRight ? 'dir-right' : 'dir-left');
 
-        skyline.appendChild(el);
+        sky.appendChild(heli);
 
         setTimeout(() => {
-            if (el.parentNode) el.remove();
-        }, 16200);
-
-        const nextDelay = Math.random() * 2200 + 1800; // Ogni 1.8 - 4 secondi
-        skylineTimeoutId = setTimeout(spawnSkylineElement, nextDelay);
+            if (heli.parentNode) heli.remove();
+            isHeliInSky = false;
+            scheduleHelicopter();
+        }, 6600);
     }
 
-    // --- TRAFFICO SULLA STRADA (Ambulanza grande, 1 alla volta, SX o DX) ---
+    function scheduleHelicopter() {
+        if (!gameActive || isHeliInSky) return;
+        if (heliTimeoutId) clearTimeout(heliTimeoutId);
+
+        const delay = Math.random() * 8000 + 5000; // Ogni 5 - 13 secondi
+        heliTimeoutId = setTimeout(() => {
+            spawnHelicopter();
+        }, delay);
+    }
+
+    // --- TRAFFICO SULLA STRADA (Ambulanza, 1 alla volta, SX o DX) ---
     function clearRoadTraffic() {
         if (trafficTimeoutId) {
             clearTimeout(trafficTimeoutId);
@@ -194,7 +195,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         if (!gameActive || isVehicleOnRoad) return;
         if (trafficTimeoutId) clearTimeout(trafficTimeoutId);
 
-        const delay = Math.random() * 7000 + 4000; // Tra 4 e 11 secondi
+        const delay = Math.random() * 7000 + 3500; // Ogni 3.5 - 10.5 secondi
         trafficTimeoutId = setTimeout(() => {
             spawnAmbulance();
         }, delay);
@@ -316,7 +317,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameActive = false;
         cancelAnimationFrame(animationFrameId);
         clearRoadTraffic();
-        clearSkyline();
+        clearHelicopters();
 
         if (lives > 0) {
             document.getElementById('remainingLives').textContent = lives;
@@ -333,15 +334,15 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         document.getElementById("lifeLostMessage").style.display = "none";
         clearObstacles();
         clearRoadTraffic();
-        clearSkyline();
+        clearHelicopters();
         dinoBottom = GROUND_Y;
         dino.style.bottom = `${GROUND_Y}px`;
         isJumping = false;
         gameActive = true;
         lastFrameTime = 0;
         nextSpawnTimer = 1.0;
-        spawnSkylineElement();
         scheduleRoadTraffic();
+        scheduleHelicopter();
         animationFrameId = requestAnimationFrame(gameLoop);
     });
 
@@ -362,7 +363,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         lives = 3;
         cactusCount = 0;
         consecutiveJumps = 0;
-        skylineStep = 0;
         dinoBottom = GROUND_Y;
         velocityY = 0;
         isJumping = false;
@@ -373,7 +373,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateScore(0);
         clearObstacles();
         clearRoadTraffic();
-        clearSkyline();
+        clearHelicopters();
 
         dino.style.bottom = `${GROUND_Y}px`;
         setDinoSprite(0, 2);
@@ -387,8 +387,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameActive = true;
         gameStartTime = Date.now();
 
-        spawnSkylineElement();
         scheduleRoadTraffic();
+        scheduleHelicopter();
         animationFrameId = requestAnimationFrame(gameLoop);
     }
 
@@ -397,7 +397,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         cancelAnimationFrame(animationFrameId);
         clearObstacles();
         clearRoadTraffic();
-        clearSkyline();
+        clearHelicopters();
 
         document.getElementById('gameOverScreen').style.display = 'none';
         gameArea.style.display = 'none';
@@ -428,12 +428,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 entries.sort((a, b) => b.score - a.score);
 
                 const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
-                leaderboard.innerHTML = "<h2>🏆 Top 5 🏆</h2>";
+                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2>";
                 entries.forEach((entry, i) => {
                     leaderboard.innerHTML += `<p>${medals[i]} ${entry.name} - <strong>${entry.score}</strong> pt</p>`;
                 });
             } else {
-                leaderboard.innerHTML = "<h2>🏆 Top 5 🏆</h2><p>Nessun punteggio</p>";
+                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2><p>Nessun punteggio</p>";
             }
         }).catch((error) => {
             console.error("Errore Firebase Leaderboard:", error);
