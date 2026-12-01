@@ -77,7 +77,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         // Posa sdraiata a terra (Riga 6, Colonna 3) ben appoggiata sul viale
         dinoBottom = GROUND_Y - 6;
         dino.style.bottom = `${dinoBottom}px`;
-        setDinoSprite(2, 5, 3);
+        setDinoSprite(1, 5, -4);
     }
 
     function updateScore(newScore) {
