@@ -2,7 +2,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase
 import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
 
 (() => {
-    // Configurazione Firebase
     const firebaseConfig = {
         apiKey: "AIzaSyB4hmY1DIjID2DuYyiXTFZDUP3dNIU8V1s",
         authDomain: "dino-8148f.firebaseapp.com",
@@ -30,12 +29,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const scoreDisplay = document.getElementById('score');
     const scenery = document.getElementById('scenery');
 
-    // Stato del gioco (protetto dentro closure IIFE)
+    // Stato del gioco
     let gameActive = false;
     let playerName = "";
     let lives = 3;
     let score = 0;
-    let shadowScore = 13; // Controllo anti-manomissione memoria (score * 7 + 13)
+    let shadowScore = 13;
     let gameStartTime = 0;
 
     // Fisica del salto
@@ -95,7 +94,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         setDinoSprite(1, 5); // Frame salto (Riga 6, Col 2)
     }
 
-    // Controlli (touch su tutta l'area di gioco, click, barra spaziatrice)
+    // Controlli
     gameArea.addEventListener('touchstart', (e) => {
         if (e.target.tagName !== 'BUTTON') jump(e);
     }, { passive: false });
@@ -121,29 +120,27 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
     fullscreenButton.addEventListener('click', enterFullscreen);
 
-    // Eventi di sfondo (Ambulanza GIF ed Elicottero giallo)
-    function spawnBackgroundVehicle(className, durationMs) {
+    // Eventi di sfondo (Ambulanza GIF)
+    function spawnAmbulance() {
+        const container = scenery || gameArea;
+        if (!container) return;
+
         const vehicle = document.createElement('div');
-        vehicle.classList.add(className);
-        scenery.appendChild(vehicle);
+        vehicle.classList.add('ambulance');
+        container.appendChild(vehicle);
 
         setTimeout(() => {
             if (vehicle.parentNode) vehicle.remove();
-        }, durationMs + 150);
+        }, 4650);
     }
 
     function scheduleBackgroundEvents() {
         if (!gameActive) return;
 
-        const delay = Math.random() * 8000 + 6000; // Tra 6 e 14 secondi
+        const delay = Math.random() * 6000 + 4000; // Passa ogni 4-10 secondi
         bgEventTimeoutId = setTimeout(() => {
             if (!gameActive) return;
-
-            if (Math.random() < 0.55) {
-                spawnBackgroundVehicle('ambulance', 4500);
-            } else {
-                spawnBackgroundVehicle('helicopter', 7000);
-            }
+            spawnAmbulance();
             scheduleBackgroundEvents();
         }, delay);
     }
@@ -173,7 +170,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         el.style.left = `${startX}px`;
         gameArea.appendChild(el);
 
-        // Velocità in pixel al secondo (aumenta leggermente col punteggio)
         const difficultyBonus = Math.min(score * 3.5, 180);
         let speed = 340 + difficultyBonus;
         if (type === 'ultrafast') speed *= 1.45;
@@ -187,7 +183,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         obstacles = [];
     }
 
-    // Collisione precisa con margine di tolleranza (hitbox generosa)
+    // Collisione precisa
     function checkCollision(obsEl) {
         const dRect = dino.getBoundingClientRect();
         const oRect = obsEl.getBoundingClientRect();
@@ -202,15 +198,14 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         );
     }
 
-    // Loop principale a 60fps
+    // Loop principale
     function gameLoop(timestamp) {
         if (!gameActive) return;
 
         if (!lastFrameTime) lastFrameTime = timestamp;
-        const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.05); // Delta time in secondi
+        const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.05);
         lastFrameTime = timestamp;
 
-        // 1. Fisica salto del medico
         if (isJumping) {
             dinoBottom += velocityY * (dt * 60);
             velocityY += GRAVITY * (dt * 60);
@@ -222,7 +217,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             }
             dino.style.bottom = `${dinoBottom}px`;
         } else {
-            // 2. Animazione corsa
             spriteAnimTimer += dt;
             if (spriteAnimTimer >= 0.1) {
                 spriteAnimTimer = 0;
@@ -232,7 +226,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             }
         }
 
-        // 3. Spawn ostacoli
         nextSpawnTimer -= dt;
         if (nextSpawnTimer <= 0) {
             spawnObstacle();
@@ -240,7 +233,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             nextSpawnTimer = minGap + Math.random() * 0.9;
         }
 
-        // 4. Movimento ostacoli e collisioni
         for (let i = obstacles.length - 1; i >= 0; i--) {
             const obs = obstacles[i];
             obs.x -= obs.speed * dt;
@@ -336,6 +328,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameStartTime = Date.now();
 
         if (bgEventTimeoutId) clearTimeout(bgEventTimeoutId);
+        spawnAmbulance(); // Fa passare subito una prima ambulanza all'avvio così la vedi subito!
         scheduleBackgroundEvents();
         animationFrameId = requestAnimationFrame(gameLoop);
     }
@@ -389,7 +382,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     function saveScore(finalScore, durationMs) {
         if (!playerName || finalScore <= 0) return;
-        if (!verifyScoreIntegrity()) return; // Blocca alterazioni in memoria
+        if (!verifyScoreIntegrity()) return;
 
         const playerRef = ref(db, "leaderboard_medicina/" + playerName);
         get(playerRef).then((snapshot) => {
@@ -416,6 +409,5 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         startGame();
     });
 
-    // Caricamento iniziale classifica
     updateLeaderboard();
 })();
