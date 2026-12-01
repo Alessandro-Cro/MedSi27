@@ -27,7 +27,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const jumpButton = document.getElementById('jumpButton');
     const livesContainer = document.getElementById('livesContainer');
     const scoreDisplay = document.getElementById('score');
-    const scenery = document.getElementById('scenery');
+    const road = document.getElementById('road');
+    const skyline = document.getElementById('skyline');
 
     // Stato del gioco
     let gameActive = false;
@@ -37,8 +38,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let shadowScore = 13;
     let gameStartTime = 0;
 
-    // Fisica del salto
-    const GROUND_Y = 20;
+    // Fisica del salto (calibrata sull'altezza del marciapiede: 24px)
+    const GROUND_Y = 24;
     let dinoBottom = GROUND_Y;
     let velocityY = 0;
     const GRAVITY = -0.68;
@@ -53,11 +54,13 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let lastFrameTime = 0;
     let animationFrameId = null;
 
-    // Gestione ambulanza singola
-    let bgEventTimeoutId = null;
-    let isAmbulanceActive = false;
+    // Gestione traffico stradale (1 mezzo alla volta) e skyline
+    let trafficTimeoutId = null;
+    let isVehicleOnRoad = false;
+    let skylineTimeoutId = null;
+    let skylineStep = 0;
 
-    // Animazione sprite medico (griglia 3 colonne x 6 righe, frame 60x75px)
+    // Animazione sprite medico
     const FRAME_W = 60;
     const FRAME_H = 75;
     const runFrames = [
@@ -87,7 +90,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         livesContainer.textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
     }
 
-    // Salto
     function jump(e) {
         if (e) e.preventDefault();
         if (!gameActive || isJumping) return;
@@ -97,7 +99,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         setDinoSprite(1, 5);
     }
 
-    // Controlli
     gameArea.addEventListener('touchstart', (e) => {
         if (e.target.tagName !== 'BUTTON') jump(e);
     }, { passive: false });
@@ -115,7 +116,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         }
     });
 
-    // Fullscreen
     function enterFullscreen() {
         const elem = document.documentElement;
         if (elem.requestFullscreen) elem.requestFullscreen().catch(() => {});
@@ -123,52 +123,84 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
     fullscreenButton.addEventListener('click', enterFullscreen);
 
-    // --- GESTIONE AMBULANZA SINGOLA (SX O DX CASUALE) ---
-    function clearAmbulances() {
-        if (bgEventTimeoutId) {
-            clearTimeout(bgEventTimeoutId);
-            bgEventTimeoutId = null;
+    // --- SKYLINE (Alberi, Palazzi, Ospedale) ---
+    function clearSkyline() {
+        if (skylineTimeoutId) {
+            clearTimeout(skylineTimeoutId);
+            skylineTimeoutId = null;
+        }
+        if (skyline) skyline.innerHTML = '';
+    }
+
+    function spawnSkylineElement() {
+        if (!gameActive || !skyline) return;
+
+        skylineStep++;
+        const el = document.createElement('div');
+
+        // Ogni 5 elementi fa comparire l'Ospedale, altrimenti alterna alberi e palazzi
+        if (skylineStep % 5 === 0) {
+            el.classList.add('bg-hospital');
+        } else if (Math.random() < 0.55) {
+            el.classList.add('bg-tree');
+        } else {
+            el.classList.add('bg-building');
+            const w = Math.floor(Math.random() * 45) + 55; // 55-100px
+            const h = Math.floor(Math.random() * 55) + 75; // 75-130px
+            el.style.width = `${w}px`;
+            el.style.height = `${h}px`;
+        }
+
+        skyline.appendChild(el);
+
+        setTimeout(() => {
+            if (el.parentNode) el.remove();
+        }, 16200);
+
+        const nextDelay = Math.random() * 2200 + 1800; // Ogni 1.8 - 4 secondi
+        skylineTimeoutId = setTimeout(spawnSkylineElement, nextDelay);
+    }
+
+    // --- TRAFFICO SULLA STRADA (Ambulanza grande, 1 alla volta, SX o DX) ---
+    function clearRoadTraffic() {
+        if (trafficTimeoutId) {
+            clearTimeout(trafficTimeoutId);
+            trafficTimeoutId = null;
         }
         document.querySelectorAll('.ambulance').forEach(el => el.remove());
-        isAmbulanceActive = false;
+        isVehicleOnRoad = false;
     }
 
     function spawnAmbulance() {
-        if (!gameActive || isAmbulanceActive) return;
+        if (!gameActive || isVehicleOnRoad || !road) return;
 
-        const container = scenery || gameArea;
-        if (!container) return;
-
-        isAmbulanceActive = true;
+        isVehicleOnRoad = true;
         const vehicle = document.createElement('div');
         vehicle.classList.add('ambulance');
 
-        // 50% probabilità verso destra, 50% verso sinistra
         const goRight = Math.random() < 0.5;
         vehicle.classList.add(goRight ? 'dir-right' : 'dir-left');
 
-        container.appendChild(vehicle);
+        road.appendChild(vehicle);
 
-        // Quando finisce la corsa (4.5s), rimuove l'ambulanza e programma la prossima
         setTimeout(() => {
             if (vehicle.parentNode) vehicle.remove();
-            isAmbulanceActive = false;
-            scheduleBackgroundEvents();
-        }, 4600);
+            isVehicleOnRoad = false;
+            scheduleRoadTraffic();
+        }, 4300);
     }
 
-    function scheduleBackgroundEvents() {
-        if (!gameActive || isAmbulanceActive) return;
-        if (bgEventTimeoutId) clearTimeout(bgEventTimeoutId);
+    function scheduleRoadTraffic() {
+        if (!gameActive || isVehicleOnRoad) return;
+        if (trafficTimeoutId) clearTimeout(trafficTimeoutId);
 
-        // Intervallo casuale tra 5 e 13 secondi
-        const delay = Math.random() * 8000 + 5000;
-        bgEventTimeoutId = setTimeout(() => {
+        const delay = Math.random() * 7000 + 4000; // Tra 4 e 11 secondi
+        trafficTimeoutId = setTimeout(() => {
             spawnAmbulance();
         }, delay);
     }
 
-    // Generazione ostacoli
+    // --- OSTACOLI SUL MARCIAPIEDE ---
     function spawnObstacle() {
         const el = document.createElement('div');
         el.classList.add('cactus');
@@ -206,7 +238,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         obstacles = [];
     }
 
-    // Collisione precisa
     function checkCollision(obsEl) {
         const dRect = dino.getBoundingClientRect();
         const oRect = obsEl.getBoundingClientRect();
@@ -221,7 +252,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         );
     }
 
-    // Loop principale
     function gameLoop(timestamp) {
         if (!gameActive) return;
 
@@ -285,7 +315,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateLivesDisplay();
         gameActive = false;
         cancelAnimationFrame(animationFrameId);
-        clearAmbulances();
+        clearRoadTraffic();
+        clearSkyline();
 
         if (lives > 0) {
             document.getElementById('remainingLives').textContent = lives;
@@ -301,14 +332,16 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     document.getElementById("closePopup").addEventListener("click", () => {
         document.getElementById("lifeLostMessage").style.display = "none";
         clearObstacles();
-        clearAmbulances();
+        clearRoadTraffic();
+        clearSkyline();
         dinoBottom = GROUND_Y;
         dino.style.bottom = `${GROUND_Y}px`;
         isJumping = false;
         gameActive = true;
         lastFrameTime = 0;
         nextSpawnTimer = 1.0;
-        scheduleBackgroundEvents();
+        spawnSkylineElement();
+        scheduleRoadTraffic();
         animationFrameId = requestAnimationFrame(gameLoop);
     });
 
@@ -329,6 +362,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         lives = 3;
         cactusCount = 0;
         consecutiveJumps = 0;
+        skylineStep = 0;
         dinoBottom = GROUND_Y;
         velocityY = 0;
         isJumping = false;
@@ -338,7 +372,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateLivesDisplay();
         updateScore(0);
         clearObstacles();
-        clearAmbulances();
+        clearRoadTraffic();
+        clearSkyline();
 
         dino.style.bottom = `${GROUND_Y}px`;
         setDinoSprite(0, 2);
@@ -352,7 +387,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameActive = true;
         gameStartTime = Date.now();
 
-        scheduleBackgroundEvents();
+        spawnSkylineElement();
+        scheduleRoadTraffic();
         animationFrameId = requestAnimationFrame(gameLoop);
     }
 
@@ -360,7 +396,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameActive = false;
         cancelAnimationFrame(animationFrameId);
         clearObstacles();
-        clearAmbulances();
+        clearRoadTraffic();
+        clearSkyline();
 
         document.getElementById('gameOverScreen').style.display = 'none';
         gameArea.style.display = 'none';
@@ -391,12 +428,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 entries.sort((a, b) => b.score - a.score);
 
                 const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
-                leaderboard.innerHTML = "<h2>🏆 Top 5 🏆</h2>";
+                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2>";
                 entries.forEach((entry, i) => {
                     leaderboard.innerHTML += `<p>${medals[i]} ${entry.name} - <strong>${entry.score}</strong> pt</p>`;
                 });
             } else {
-                leaderboard.innerHTML = "<h2>🏆 Top 5 🏆</h2><p>Nessun punteggio</p>";
+                leaderboard.innerHTML = "<h2>🏆 Top 5 Medicina 🏆</h2><p>Nessun punteggio</p>";
             }
         }).catch((error) => {
             console.error("Errore Firebase Leaderboard:", error);
