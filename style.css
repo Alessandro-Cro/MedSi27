@@ -152,24 +152,23 @@ body {
 /* IL MEDICO (Griglia 3 colonne x 6 righe) */
 #dino {
     position: absolute;
-    bottom: 20px; /* Appoggiato sopra #ground */
+    bottom: 20px;
     left: 10%;
-    width: 60px;  /* Larghezza di 1 singolo riquadro */
-    height: 75px; /* Altezza di 1 singolo riquadro */
+    width: 60px;
+    height: 75px;
     background-image: url('images/doc1.png');
-    background-size: 180px 450px; /* 3 colonne x 60px = 180px | 6 righe x 75px = 450px */
-    background-position: 0px -150px; /* Primo frame della corsa (Riga 3, Col 1) */
+    background-size: 180px 450px;
+    background-position: 0px -150px;
     background-repeat: no-repeat;
-    transform: scaleX(-1); /* Lo gira verso DESTRA */
+    transform: scaleX(-1);
     image-rendering: pixelated;
     z-index: 2;
 }
 
-/* AMBULANZA GIF SULLO SFONDO */
+/* AMBULANZA GIF SULLO SFONDO (sia verso destra che verso sinistra, mai sovrapposte) */
 .ambulance {
     position: absolute;
     bottom: 14px;
-    left: -140px;
     width: 120px;
     height: 120px;
     background-image: url('images/ambulanza.gif');
@@ -179,16 +178,27 @@ body {
     image-rendering: pixelated;
     pointer-events: none;
     z-index: 1;
-    animation: driveAmbulance 4.5s linear forwards;
 }
 
-@keyframes driveAmbulance {
-    from {
-        left: -140px;
-    }
-    to {
-        left: 105%;
-    }
+.ambulance.dir-right {
+    left: -140px;
+    animation: driveRight 4.5s linear forwards;
+}
+
+.ambulance.dir-left {
+    left: 105%;
+    transform: scaleX(-1);
+    animation: driveLeft 4.5s linear forwards;
+}
+
+@keyframes driveRight {
+    from { left: -140px; }
+    to { left: 105%; }
+}
+
+@keyframes driveLeft {
+    from { left: 105%; }
+    to { left: -140px; }
 }
 
 #ground {
@@ -199,13 +209,13 @@ body {
     height: 20px;
     background: #8B4513;
     border-top: 2px solid #5A3312;
-    z-index: 2;
+    z-index: 3;
 }
 
-/* OSTACOLI (attualmente collegati al tuo cactus-sprite.png originale) */
+/* OSTACOLI (abbassati a 12px per poggiare esattamente a terra) */
 .cactus {
     position: absolute;
-    bottom: 20px;
+    bottom: 12px;
     z-index: 2;
     background-image: url('images/cactus-sprite.png');
     background-size: 576px 128px;
@@ -237,7 +247,7 @@ body {
 
 #jumpButton {
     position: absolute;
-    z-index: 3;
+    z-index: 4;
     bottom: 10px;
     right: 10px;
     padding: 20px 40px;
