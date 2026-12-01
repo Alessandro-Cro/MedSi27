@@ -101,7 +101,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         isJumping = true;
         velocityY = JUMP_FORCE;
         // xOffset = 6 taglia fuori la righina verticale nera a sinistra nel frame di salto
-        setDinoSprite(1, 5, 3, 6);
+        setDinoSprite(1, 5, 3, -6);
     }
 
     gameArea.addEventListener('touchstart', (e) => {
