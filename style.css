@@ -264,42 +264,42 @@ body {
     100% { left: -165px; transform: translateY(0px); }
 }
 
-/* --- 3. CONTESTO VISIVO + OSPEDALE LE SCOTTE PIÙ IN ALTO SULLA COLLINA --- */
+/* --- 3. CONTESTO VISIVO + OSPEDALE LE SCOTTE INTERO SULLA COLLINA --- */
 #bgHillFar {
     position: absolute;
-    bottom: 36px;
+    bottom: 32px;
     left: -5%;
     width: 110%;
-    height: 142px; /* Collina più alta */
+    height: 115px;
     background: linear-gradient(to bottom, #9ccc65 0%, #7cb342 100%);
     border-radius: 55% 45% 0 0 / 38% 48% 0 0;
     pointer-events: none;
     z-index: 1;
 }
 
-/* Ospedale Le Scotte posizionato più in alto sulla collina */
+/* Ospedale Le Scotte intero e proporzionato sulla collina */
 #hospitalBg {
     position: absolute;
-    bottom: 63px; /* Alzato da 54px a 84px */
-    right: 3%;
-    width: 470px;
-    height: 175px;
+    bottom: 56px;
+    right: 4%;
+    width: 380px;
+    height: 142px;
     background-image: url('images/lescottine.png');
     background-size: contain;
     background-repeat: no-repeat;
     background-position: bottom right;
     opacity: 0.96;
     pointer-events: none;
-    z-index: 2;
+    z-index: 3;
 }
 
-/* Prato / pendio verde che collega l'ospedale in alto al marciapiede */
+/* Prato basso che raccorda l'ospedale al marciapiede senza tagliare la base */
 #bgMeadow {
     position: absolute;
     bottom: 32px;
     left: 0;
     width: 100%;
-    height: 56px; /* Alzato per raccordare la base dell'ospedale al marciapiede */
+    height: 26px;
     background: linear-gradient(to bottom, #7cb342 0%, #558b2f 100%);
     border-top: 2px solid #9ccc65;
     pointer-events: none;
