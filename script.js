@@ -2,6 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase
 import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
 
 (() => {
+    // =========================================================================
+    // DATA SCADENZA SFIDA (Modifica questa data quando decidi la chiusura!)
+    // Formato: "AAAA-MM-GGTHH:MM:SS"
+    // =========================================================================
+    const DEADLINE_DATE = "2026-12-20T23:59:59";
+
     const firebaseConfig = {
         apiKey: "AIzaSyB4hmY1DIjID2DuYyiXTFZDUP3dNIU8V1s",
         authDomain: "dino-8148f.firebaseapp.com",
@@ -17,11 +23,18 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const db = getDatabase(app);
 
     // Elementi DOM
+    const arcadeSplash = document.getElementById('arcadeSplash');
+    const arcadeLoaderBar = document.getElementById('arcadeLoaderBar');
+    const arcadeStatusText = document.getElementById('arcadeStatusText');
+    const arcadeEnterBtn = document.getElementById('arcadeEnterBtn');
+
     const startScreen = document.getElementById('startScreen');
     const startButton = document.getElementById('startButton');
     const fullscreenButton = document.getElementById('fullscreenButton');
     const playerNameInput = document.getElementById('playerName');
     const leaderboard = document.getElementById('leaderboard');
+    const countdownTimerEl = document.getElementById('countdownTimer');
+
     const gameArea = document.getElementById('gameArea');
     const dino = document.getElementById('dino');
     const jumpButton = document.getElementById('jumpButton');
@@ -29,15 +42,26 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const scoreDisplay = document.getElementById('score');
     const sky = document.getElementById('sky');
 
+    // Elementi Intro Bar con Enzo & Transizione
+    const barIntroScene = document.getElementById('barIntroScene');
+    const enzoSprite = document.getElementById('enzoSprite');
+    const barDialogue = document.getElementById('barDialogue');
+    const skipIntroBtn = document.getElementById('skipIntroBtn');
+    const wallTransition = document.getElementById('wallTransition');
+
     // Stato del gioco
     let gameActive = false;
+    let introActive = false;
+    let introTimers = [];
+    let introRunFrameId = null;
+
     let playerName = "";
     let lives = 3;
     let score = 0;
     let shadowScore = 13;
     let gameStartTime = 0;
 
-    // Fisica del salto (salto leggermente più basso)
+    // Fisica del salto
     const GROUND_Y = 32;
     let dinoBottom = GROUND_Y;
     let velocityY = 0;
@@ -74,12 +98,195 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
 
     function setDeadPose() {
-        // Posa sdraiata a terra (Riga 6, Colonna 3) ben appoggiata sul viale
         dinoBottom = GROUND_Y - 5;
         dino.style.bottom = `${dinoBottom}px`;
         setDinoSprite(2, 5, 2);
     }
 
+    // --- 1. SPLASH SCREEN ARCADE INIZIALE ---
+    function initArcadeSplash() {
+        let progress = 0;
+        const loadInterval = setInterval(() => {
+            progress += Math.floor(Math.random() * 25) + 15;
+            if (progress >= 100) {
+                progress = 100;
+                arcadeLoaderBar.style.width = "100%";
+                arcadeStatusText.textContent = "READY!";
+                arcadeEnterBtn.style.display = "inline-block";
+                clearInterval(loadInterval);
+            } else {
+                arcadeLoaderBar.style.width = `${progress}%`;
+            }
+        }, 160);
+
+        function enterMainMenu() {
+            if (progress < 100) return;
+            arcadeSplash.style.display = 'none';
+            startScreen.style.display = 'flex';
+            leaderboard.style.display = 'block';
+        }
+
+        arcadeEnterBtn.addEventListener('click', enterMainMenu);
+        document.addEventListener('keydown', (e) => {
+            if (arcadeSplash.style.display !== 'none' && (e.code === 'Enter' || e.code === 'Space')) {
+                enterMainMenu();
+            }
+        });
+    }
+
+    // --- 2. CONTO ALLA ROVESCIA ---
+    function isChallengeExpired() {
+        return Date.now() >= new Date(DEADLINE_DATE).getTime();
+    }
+
+    function startCountdown() {
+        const targetTime = new Date(DEADLINE_DATE).getTime();
+
+        function updateTimer() {
+            const now = Date.now();
+            const diff = targetTime - now;
+
+            if (diff <= 0) {
+                countdownTimerEl.textContent = "SFIDA TERMINATA!";
+                countdownTimerEl.style.color = "#ff5252";
+                return;
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const minutes = Math.floor((diff / 1000 / 60) % 60);
+            const seconds = Math.floor((diff / 1000) % 60);
+
+            countdownTimerEl.textContent = `${days}g ${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+        }
+
+        updateTimer();
+        setInterval(updateTimer, 1000);
+    }
+
+    // --- 3. SEQUENZA INTRODUTTIVA AL BAR CON ENZO + TRANSIZIONE A MURO ---
+    function setEnzoFrame(col, row) {
+        // Griglia 4 colonne x 2 righe -> percentuali 0%, 33.333%, 66.666%, 100% su X; 0%, 100% su Y
+        const xPct = (col / 3) * 100;
+        const yPct = row * 100;
+        enzoSprite.style.backgroundPosition = `${xPct}% ${yPct}%`;
+    }
+
+    function clearIntroSequence() {
+        introActive = false;
+        introTimers.forEach(id => clearTimeout(id));
+        introTimers = [];
+        if (introRunFrameId) {
+            cancelAnimationFrame(introRunFrameId);
+            introRunFrameId = null;
+        }
+        barIntroScene.style.display = 'none';
+        wallTransition.classList.remove('wipe-active');
+    }
+
+    function launchExternalRun() {
+        clearIntroSequence();
+
+        // Posizione standard di corsa all'esterno
+        dino.style.left = '10%';
+        dinoBottom = GROUND_Y;
+        dino.style.bottom = `${GROUND_Y}px`;
+        dino.style.transform = 'scaleX(-1)';
+        setDinoSprite(0, 2);
+
+        gameActive = true;
+        gameStartTime = Date.now();
+        lastFrameTime = 0;
+        nextSpawnTimer = 1.1;
+
+        scheduleHelicopter();
+        animationFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function playBarIntro() {
+        introActive = true;
+        gameActive = false;
+        barIntroScene.style.display = 'block';
+        wallTransition.classList.remove('wipe-active');
+
+        // Posiziona il dottore di spalle davanti al bancone (sul bollino giallo)
+        dino.style.left = '28%';
+        dino.style.bottom = '46px';
+        dino.style.transform = 'scaleX(1)';
+        setDinoSprite(1, 0); // Frame di spalle
+
+        // Enzo porge il caffè (Frame 01 -> 03 -> 06)
+        setEnzoFrame(0, 0);
+        barDialogue.textContent = '☕ Enzo: "Ecco il tuo caffè!"';
+
+        introTimers.push(setTimeout(() => {
+            setEnzoFrame(2, 0); // Frame 03: porge la tazzina
+        }, 450));
+
+        introTimers.push(setTimeout(() => {
+            setEnzoFrame(1, 1); // Frame 06: allunga la tazzina al bancone
+            barDialogue.textContent = '☕ *Slurp!* Carica al 100%!';
+        }, 950));
+
+        // Enzo fa il pollice in su (Frame 07) e il dottore parte di corsa verso destra!
+        introTimers.push(setTimeout(() => {
+            setEnzoFrame(2, 1); // Frame 07: pollice in su
+            barDialogue.textContent = '👍 Enzo: "Vai, corri alle Scotte!"';
+
+            dino.style.transform = 'scaleX(-1)'; // Girato verso destra
+            let runX = 28; // percentuale partenza
+            let stepTimer = 0;
+            let stepIdx = 0;
+            let wallTriggered = false;
+            let prevT = performance.now();
+
+            function runOutOfBar(now) {
+                if (!introActive) return;
+                const dt = Math.min((now - prevT) / 1000, 0.05);
+                prevT = now;
+
+                runX += 46 * dt; // Corsa veloce verso destra
+                dino.style.left = `${runX}%`;
+
+                stepTimer += dt;
+                if (stepTimer >= 0.08) {
+                    stepTimer = 0;
+                    stepIdx = (stepIdx + 1) % runFrames.length;
+                    setDinoSprite(runFrames[stepIdx].col, runFrames[stepIdx].row);
+                }
+
+                // Quando arriva al 68% parte la transizione a muro
+                if (runX >= 68 && !wallTriggered) {
+                    wallTriggered = true;
+                    wallTransition.classList.add('wipe-active');
+
+                    // A metà transizione (quando il muro copre lo schermo) passa allo scenario esterno!
+                    introTimers.push(setTimeout(() => {
+                        barIntroScene.style.display = 'none';
+                        dino.style.left = '10%';
+                        dino.style.bottom = `${GROUND_Y}px`;
+                    }, 360));
+
+                    introTimers.push(setTimeout(() => {
+                        launchExternalRun();
+                    }, 750));
+                }
+
+                if (runX < 105) {
+                    introRunFrameId = requestAnimationFrame(runOutOfBar);
+                }
+            }
+
+            introRunFrameId = requestAnimationFrame(runOutOfBar);
+        }, 1650));
+    }
+
+    skipIntroBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        launchExternalRun();
+    });
+
+    // --- FUNZIONI DI GIOCO ---
     function updateScore(newScore) {
         score = newScore;
         shadowScore = score * 7 + 13;
@@ -96,7 +303,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     function jump(e) {
         if (e) e.preventDefault();
-        if (!gameActive || isJumping) return;
+        if (!gameActive || introActive || isJumping) return;
 
         isJumping = true;
         velocityY = JUMP_FORCE;
@@ -127,7 +334,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
     fullscreenButton.addEventListener('click', enterFullscreen);
 
-    // --- ELICOTTERO PEGASO 2 NEL CIELO (1 alla volta, SX o DX) ---
+    // --- ELICOTTERO PEGASO 2 NEL CIELO ---
     function pauseHelicopterTimer() {
         if (heliTimeoutId) {
             clearTimeout(heliTimeoutId);
@@ -318,17 +525,19 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     function showGameOverScreen() {
         const gameOverText = document.getElementById('gameOverText');
+        const gameOverReason = document.getElementById('gameOverReason');
         const gameOverImage = document.getElementById('gameOverImage');
         const restartButton = document.getElementById('restartGame');
 
         document.getElementById('gameOverScreen').style.display = 'block';
         gameOverText.textContent = `Game Over! Punteggio: ${score}`;
+        gameOverReason.textContent = isChallengeExpired() ? "Tempo scaduto: punteggio non valido per la classifica." : "";
         gameOverImage.style.display = 'none';
         restartButton.style.display = 'block';
     }
 
     function startGame() {
-        if (gameActive) return;
+        if (gameActive || introActive) return;
 
         lives = 3;
         cactusCount = 0;
@@ -343,10 +552,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         updateScore(0);
         clearObstacles();
         clearHelicopters();
+        clearIntroSequence();
         gameArea.classList.remove('paused');
-
-        dino.style.bottom = `${GROUND_Y}px`;
-        setDinoSprite(0, 2);
 
         startScreen.style.display = 'none';
         leaderboard.style.display = 'none';
@@ -354,11 +561,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameArea.style.display = 'block';
         jumpButton.style.display = 'block';
 
-        gameActive = true;
-        gameStartTime = Date.now();
-
-        scheduleHelicopter();
-        animationFrameId = requestAnimationFrame(gameLoop);
+        // Parte dalla scena al bar con Enzo!
+        playBarIntro();
     }
 
     function resetGame() {
@@ -366,6 +570,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         cancelAnimationFrame(animationFrameId);
         clearObstacles();
         clearHelicopters();
+        clearIntroSequence();
         gameArea.classList.remove('paused');
 
         document.getElementById('gameOverScreen').style.display = 'none';
@@ -412,6 +617,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     function saveScore(finalScore, durationMs) {
         if (!playerName || finalScore <= 0) return;
+        if (isChallengeExpired()) return; // Blocca salvataggi a countdown terminato
         if (!verifyScoreIntegrity()) return;
 
         const playerRef = ref(db, "leaderboard_medicina/" + playerName);
@@ -440,5 +646,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         startGame();
     });
 
+    // Avvio inizializzazioni
+    initArcadeSplash();
+    startCountdown();
     updateLeaderboard();
 })();
