@@ -94,66 +94,97 @@
 
         <div id="sky"></div>
 
-        <!-- COLLINA SENESE SU DUE LIVELLI DI PROFONDITÀ + LE SCOTTE -->
+        <!-- COLLINA SENESE MULTI-LIVELLO CON CASETTE VARIEGATE, VEGETAZIONE ORGANICA E LE SCOTTE -->
         <div id="bgHillFar"></div>
 
-        <!-- LIVELLO LONTANO (SUL CRINALE DELLA COLLINA) -->
-        <div id="hillFarScenery">
-            <div class="scenery-cypress" style="left: 4%; bottom: 48px; transform: scale(0.58);"></div>
-            <div class="scenery-house" style="left: 8%; bottom: 52px; transform: scale(0.58);">
-                <div class="house-roof"></div>
-                <div class="house-body"><span></span><span></span></div>
+        <!-- LIVELLO 4: CRINALE MOLTO LONTANO -->
+        <div id="hillLayer4" class="hill-layer layer-distant">
+            <div class="cypress c-thin" style="left: 5%; bottom: 48px; transform: scale(0.45);"></div>
+            <div class="cypress c-tall" style="left: 6.4%; bottom: 49px; transform: scale(0.5);"></div>
+            <div class="house h-wide h-cream" style="left: 11%; bottom: 54px; transform: scale(0.44);">
+                <div class="h-roof roof-brown"><span class="chimney"></span></div>
+                <div class="h-body"><span></span><span></span><span></span></div>
             </div>
-            <div class="scenery-tree" style="left: 14%; bottom: 55px; transform: scale(0.55);"></div>
-            <div class="scenery-building" style="left: 20%; bottom: 58px; transform: scale(0.56);">
-                <div class="bldg-windows">
-                    <span></span><span></span><span></span>
-                    <span></span><span></span><span></span>
-                </div>
+            <div class="tree t-olive" style="left: 18%; bottom: 58px; transform: scale(0.46);"></div>
+            <div class="bldg b-tall b-stone" style="left: 24%; bottom: 62px; transform: scale(0.44);">
+                <div class="b-win"><span></span><span></span><span></span><span></span><span></span><span></span></div>
             </div>
-            <div class="scenery-cypress" style="left: 27%; bottom: 60px; transform: scale(0.62);"></div>
-            <div class="scenery-cypress" style="left: 29.5%; bottom: 61px; transform: scale(0.52);"></div>
-            <div class="scenery-house" style="left: 34%; bottom: 62px; transform: scale(0.6);">
-                <div class="house-roof"></div>
-                <div class="house-body"><span></span><span></span></div>
+            <div class="cypress c-wide" style="left: 31%; bottom: 65px; transform: scale(0.48);"></div>
+            <div class="house h-tall h-rose" style="left: 36%; bottom: 66px; transform: scale(0.45);">
+                <div class="h-roof roof-terracotta"></div>
+                <div class="h-body"><span></span><span></span><i class="h-door"></i></div>
             </div>
-            <div class="scenery-tree" style="left: 40%; bottom: 62px; transform: scale(0.6);"></div>
-            <div class="scenery-building" style="left: 44.5%; bottom: 61px; transform: scale(0.55);">
-                <div class="bldg-windows">
-                    <span></span><span></span><span></span>
-                    <span></span><span></span><span></span>
-                </div>
+            <div class="tree t-oak" style="left: 42.5%; bottom: 66px; transform: scale(0.48);"></div>
+            <div class="cypress c-thin" style="left: 47.5%; bottom: 65px; transform: scale(0.44);"></div>
+        </div>
+
+        <!-- LIVELLO 3: PENDIO MEDIO-ALTO -->
+        <div id="hillLayer3" class="hill-layer layer-midfar">
+            <div class="tree t-oak" style="left: 2.5%; bottom: 28px; transform: scale(0.66);"></div>
+            <div class="house h-tall h-white" style="left: 8.5%; bottom: 32px; transform: scale(0.64);">
+                <div class="h-roof roof-orange"><span class="chimney"></span></div>
+                <div class="h-body"><span></span><span></span><i class="h-door"></i></div>
+            </div>
+            <div class="cypress c-tall" style="left: 14.5%; bottom: 34px; transform: scale(0.68);"></div>
+            <div class="cypress c-thin" style="left: 16.2%; bottom: 35px; transform: scale(0.58);"></div>
+            <div class="bldg b-wide b-ochre" style="left: 20.5%; bottom: 38px; transform: scale(0.64);">
+                <div class="b-win"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
+            <div class="bush" style="left: 27%; bottom: 38px; transform: scale(0.7);"></div>
+            <div class="tree t-olive" style="left: 30%; bottom: 40px; transform: scale(0.68);"></div>
+            <div class="house h-wide h-ochre" style="left: 35.5%; bottom: 41px; transform: scale(0.66);">
+                <div class="h-roof roof-brown"></div>
+                <div class="h-body"><span></span><span></span><span></span></div>
+            </div>
+            <div class="cypress c-wide" style="left: 43%; bottom: 40px; transform: scale(0.66);"></div>
+            <div class="bldg b-tall b-white" style="left: 46.5%; bottom: 39px; transform: scale(0.62);">
+                <div class="b-win"><span></span><span></span><span></span><span></span><span></span><span></span></div>
             </div>
         </div>
 
-        <!-- LIVELLO INTERMEDIO (PIÙ VICINO ALLA BASE DELLA COLLINA) -->
-        <div id="hillScenery">
-            <div class="scenery-cypress" style="left: 2.5%; height: 54px;"></div>
-            <div class="scenery-cypress" style="left: 5.5%; height: 64px;"></div>
-
-            <div class="scenery-house" style="left: 10%; transform: scale(1.05);">
-                <div class="house-roof"></div>
-                <div class="house-body"><span></span><span></span></div>
+        <!-- LIVELLO 2: PENDIO MEDIO-BASSO -->
+        <div id="hillLayer2" class="hill-layer layer-midnear">
+            <div class="cypress c-tall" style="left: 1.5%; bottom: 12px; transform: scale(0.88);"></div>
+            <div class="cypress c-wide" style="left: 3.6%; bottom: 13px; transform: scale(0.95);"></div>
+            <div class="house h-wide h-cream" style="left: 7.5%; bottom: 14px; transform: scale(0.86);">
+                <div class="h-roof roof-terracotta"><span class="chimney"></span></div>
+                <div class="h-body"><span></span><span></span><i class="h-door"></i><span></span></div>
             </div>
-
-            <div class="scenery-tree" style="left: 17.5%; transform: scale(1.05);"></div>
-
-            <div class="scenery-building" style="left: 23%; transform: scale(1.08);">
-                <div class="bldg-windows">
-                    <span></span><span></span><span></span>
-                    <span></span><span></span><span></span>
-                </div>
+            <div class="bush" style="left: 13.8%; bottom: 14px; transform: scale(0.9);"></div>
+            <div class="tree t-olive" style="left: 16%; bottom: 16px; transform: scale(0.86);"></div>
+            <div class="bldg b-tall b-stone" style="left: 22.5%; bottom: 18px; transform: scale(0.85);">
+                <div class="b-win"><span></span><span></span><span></span><span></span><span></span><span></span></div>
             </div>
-
-            <div class="scenery-cypress" style="left: 31.5%; height: 52px;"></div>
-            <div class="scenery-tree" style="left: 35.5%; transform: scale(0.95);"></div>
-
-            <div class="scenery-house" style="left: 41%; transform: scale(1.0);">
-                <div class="house-roof"></div>
-                <div class="house-body"><span></span><span></span></div>
+            <div class="tree t-oak" style="left: 29.5%; bottom: 18px; transform: scale(0.84);"></div>
+            <div class="house h-tall h-rose" style="left: 35%; bottom: 19px; transform: scale(0.88);">
+                <div class="h-roof roof-brown"><span class="chimney"></span></div>
+                <div class="h-body"><span></span><span></span><i class="h-door"></i></div>
             </div>
+            <div class="cypress c-thin" style="left: 41.5%; bottom: 18px; transform: scale(0.86);"></div>
+            <div class="tree t-olive" style="left: 44.5%; bottom: 17px; transform: scale(0.88);"></div>
+            <div class="bush" style="left: 49%; bottom: 16px; transform: scale(0.85);"></div>
+        </div>
 
-            <div class="scenery-cypress" style="left: 47.5%; height: 56px;"></div>
+        <!-- LIVELLO 1: PRIMO PIANO DELLA COLLINA (PIÙ VICINO AL PRATO) -->
+        <div id="hillLayer1" class="hill-layer layer-near">
+            <div class="bush" style="left: 0.8%; bottom: 0px; transform: scale(1.1);"></div>
+            <div class="house h-tall h-ochre" style="left: 4.5%; bottom: 0px; transform: scale(1.04);">
+                <div class="h-roof roof-terracotta"><span class="chimney"></span></div>
+                <div class="h-body"><span></span><span></span><i class="h-door"></i></div>
+            </div>
+            <div class="tree t-oak" style="left: 11.5%; bottom: 0px; transform: scale(1.08);"></div>
+            <div class="bldg b-wide b-white" style="left: 18%; bottom: 0px; transform: scale(1.05);">
+                <div class="b-win"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
+            <div class="cypress c-tall" style="left: 26.5%; bottom: 0px; transform: scale(1.06);"></div>
+            <div class="cypress c-thin" style="left: 28.8%; bottom: 0px; transform: scale(0.92);"></div>
+            <div class="bush" style="left: 31%; bottom: 0px; transform: scale(1.05);"></div>
+            <div class="house h-wide h-white" style="left: 34.5%; bottom: 0px; transform: scale(1.02);">
+                <div class="h-roof roof-orange"></div>
+                <div class="h-body"><span></span><i class="h-door"></i><span></span></div>
+            </div>
+            <div class="tree t-olive" style="left: 42.5%; bottom: 0px; transform: scale(1.05);"></div>
+            <div class="cypress c-wide" style="left: 48%; bottom: 0px; transform: scale(1.0);"></div>
         </div>
 
         <div id="hospitalBg"></div>
