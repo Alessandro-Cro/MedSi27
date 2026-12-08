@@ -1017,11 +1017,25 @@ body {
         drop-shadow(0 3px 2px rgba(0, 0, 0, 0.55));
 }
 
-/* Siringa più compatta */
+/* Siringa compatta */
 .cactus.siringa {
     width: 42px;
     height: 42px;
     background-image: url('images/siringa.png');
+}
+
+/* Laurea (tocco + pergamena) piccola come la siringa con contorno scuro + bagliore dorato */
+.cactus.laurea {
+    width: 46px;
+    height: 46px;
+    background-image: url('images/laurea.png');
+    filter:
+        drop-shadow(1.5px 0 0 #090d16)
+        drop-shadow(-1.5px 0 0 #090d16)
+        drop-shadow(0 1.5px 0 #090d16)
+        drop-shadow(0 -1.5px 0 #090d16)
+        drop-shadow(0 0 5px rgba(255, 215, 0, 0.7))
+        drop-shadow(0 3px 2px rgba(0, 0, 0, 0.55));
 }
 
 /* Libri invariati */
