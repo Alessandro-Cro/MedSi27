@@ -319,16 +319,16 @@ body {
     z-index: 4;
 }
 
-/* IL MEDICO SUL VIALE */
+/* IL MEDICO SUL VIALE (Ridimensionato proporzionalmente a 48x60px) */
 #dino {
     position: absolute;
     bottom: 32px;
     left: 10%;
-    width: 60px;
-    height: 75px;
+    width: 48px;
+    height: 60px;
     background-image: url('images/doc1.png');
-    background-size: 180px 450px;
-    background-position: 0px -150px;
+    background-size: 144px 360px;
+    background-position: 0px -120px;
     background-repeat: no-repeat;
     transform: scaleX(-1);
     image-rendering: pixelated;
