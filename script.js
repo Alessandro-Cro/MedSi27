@@ -65,7 +65,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let shadowScore = 13;
     let gameStartTime = 0;
 
-    // Fisica del salto (GROUND_Y = 24 così i piedi poggiano direttamente sul marciapiede)
+    // Fisica del salto
     const GROUND_Y = 24;
     let dinoBottom = GROUND_Y;
     let velocityY = 0;
@@ -176,6 +176,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         document.addEventListener('keydown', (e) => {
             if (arcadeSplash.style.display !== 'none' && splashScoreModal.style.display === 'none' && (e.code === 'Enter' || e.code === 'Space')) {
+                e.preventDefault();
                 enterMainMenu();
             }
         });
@@ -260,9 +261,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         wallTransition.classList.remove('wipe-active');
 
         const areaH = gameArea.clientHeight || 320;
-        const enzoSize = Math.round(areaH * 0.48); // Enzo più grande per essere ben in scala col dottore!
+        const enzoSize = Math.round(areaH * 0.48);
 
-        // Enzo posizionato dietro al piano di marmo del bancone
+        // Enzo dietro al piano di marmo del bancone
         enzoSprite.style.bottom = `${Math.round(areaH * 0.25)}px`;
         enzoSprite.style.left = '18%';
         enzoSprite.style.width = `${enzoSize}px`;
@@ -274,40 +275,40 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         dino.style.left = '33%';
         dino.style.bottom = `${baseDoctorY}px`;
         dino.style.transform = 'scaleX(1)';
-        setDinoSprite(1, 1); // Rivolto verso di noi
+        setDinoSprite(1, 1);
 
-        // 1. (0.0s) Dottore ordina il caffè
+        // 1. (0.0s -> 2.4s) Dottore ordina il caffè (Enzo a mani vuote)
         setEnzoFrame(0, 0);
         barDialogue.textContent = '🧑‍⚕️ Dottore: "Ciao Enzo, un caffè grazie."';
 
-        // 2. (1.3s) Il dottore si gira di schiena verso Enzo ed Enzo porge il caffè
+        // 2. (2.4s -> 4.8s) Il dottore si gira verso Enzo ed Enzo porge la tazzina
         introTimers.push(setTimeout(() => {
             setDinoSprite(1, 0);
             setEnzoFrame(2, 0);
             barDialogue.textContent = '☕ Enzo: "Ecco il caffè!"';
-        }, 1300));
+        }, 2400));
 
-        // 3. (2.5s) Dottore beve il caffè (*Slurp!*) e ringrazia Enzo
+        // 3. (4.8s -> 7.2s) Il dottore prende e beve il caffè: Enzo torna a mani vuote (0, 0)!
         introTimers.push(setTimeout(() => {
-            setEnzoFrame(1, 1);
+            setEnzoFrame(0, 0);
             setDinoSprite(0, 5);
             dino.style.bottom = `${baseDoctorY + 5}px`;
             barDialogue.textContent = '☕ *Slurp!* Dottore: "Ciao Enzo, grazie!"';
-        }, 2500));
+        }, 4800));
 
         introTimers.push(setTimeout(() => {
             dino.style.bottom = `${baseDoctorY}px`;
             setDinoSprite(1, 0);
-        }, 3300));
+        }, 6200));
 
-        // 4. (3.7s) Enzo saluta augurando buona fuga dalle Scotte
+        // 4. (7.2s -> 9.6s) Enzo saluta a mani vuote augurando buona fuga dalle Scotte
         introTimers.push(setTimeout(() => {
             setDinoSprite(0, 5);
-            setEnzoFrame(3, 1);
+            setEnzoFrame(0, 1);
             barDialogue.textContent = '👋 Enzo: "Ciao, buona fuga dalle Scotte!"';
-        }, 3700));
+        }, 7200));
 
-        // 5. (5.0s) Il dottore si gira verso destra ed esce di corsa
+        // 5. (9.6s) Il dottore si gira verso destra ed esce di corsa
         introTimers.push(setTimeout(() => {
             dino.style.transform = 'scaleX(-1)';
             let runX = 33;
@@ -361,7 +362,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             }
 
             introRunFrameId = requestAnimationFrame(runOutOfBar);
-        }, 5000));
+        }, 9600));
     }
 
     // --- FUNZIONI DI GIOCO ---
@@ -400,6 +401,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     jumpButton.addEventListener('click', jump);
 
     document.addEventListener('keydown', (e) => {
+        // Non interferire mentre l'utente sta scrivendo Nome e Cognome nell'input!
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+            return;
+        }
         if (e.code === 'Space' || e.code === 'ArrowUp') {
             jump(e);
         }
@@ -666,7 +671,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     // --- NORMALIZZAZIONE NOME E COGNOME (Title Case, zero doppioni su Firebase) ---
     function formatFullName(raw) {
-        // Rimuove caratteri vietati da Firebase e numeri/simboli strani, mantiene lettere, accentate, apostrofi e spazi
         const cleaned = raw
             .replace(/[.#$\[\]\/0-9_!?"@%^&*()+=<>~`\\|;:]/g, "")
             .replace(/\s+/g, " ")
@@ -674,7 +678,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         if (!cleaned) return "";
 
-        // Prima lettera maiuscola e resto minuscolo per ogni parola (es. "mario rossi" -> "Mario Rossi", "de luca" -> "De Luca")
         return cleaned
             .split(" ")
             .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
@@ -684,7 +687,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     function isValidFullName(formatted) {
         const parts = formatted.split(" ").filter(p => p.length >= 2);
-        return parts.length >= 2; // Richiede almeno Nome (2+ lettere) e Cognome (2+ lettere)
+        return parts.length >= 2;
     }
 
     function updateLeaderboard() {
@@ -723,7 +726,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         if (isChallengeExpired()) return;
         if (!verifyScoreIntegrity()) return;
 
-        // Salva sempre sulla chiave normalizzata "Nome Cognome": impossibile creare doppioni con maiuscole/spazi diversi
         const playerRef = ref(db, "leaderboard_medicina/" + playerName);
         get(playerRef).then((snapshot) => {
             const oldBest = snapshot.exists()
@@ -747,7 +749,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             playerNameInput.focus();
             return;
         }
-        playerNameInput.value = formatted; // Mostra subito all'utente il nome formattato con le maiuscole giuste
+        playerNameInput.value = formatted;
         playerName = formatted;
         startGame();
     });
