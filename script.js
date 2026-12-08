@@ -346,7 +346,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
                 if (runX >= 64 && !wallTriggered) {
                     wallTriggered = true;
-                    wallTransition.style.animationDuration = '1.35s';
+                    wallTransition.style.animationDuration = '2s';
                     wallTransition.classList.add('wipe-active');
 
                     introTimers.push(setTimeout(() => {
