@@ -132,6 +132,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         const assetsToPreload = [
             'images/bar.jpeg',
             'images/enzo.png',
+            'images/enzo2.png',
             'images/doc1.png',
             'images/lescottine.png',
             'images/pegaso2.png',
@@ -225,9 +226,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
 
     // --- 3. SEQUENZA INTRODUTTIVA AL BAR CON ENZO ---
-    function setEnzoFrame(col, row) {
+    function setEnzoFrame(col, row, sheet = 'images/enzo.png') {
         const xPct = (col / 3) * 100;
         const yPct = row * 100;
+        enzoSprite.style.backgroundImage = `url('${sheet}')`;
         enzoSprite.style.backgroundPosition = `${xPct}% ${yPct}%`;
     }
 
@@ -289,20 +291,20 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         dino.style.transform = 'scaleX(1)';
         setDinoSprite(1, 1);
 
-        // 1. (0.0s -> 2.4s) Dottore ordina il caffè (Enzo a mani vuote su 0,0)
-        setEnzoFrame(0, 0);
+        // 1. (0.0s -> 2.4s) Dottore ordina il caffè (Enzo su enzo.png 0,0)
+        setEnzoFrame(0, 0, 'images/enzo.png');
         barDialogue.textContent = '🧑‍⚕️ Dottore: "Ciao Enzo, un caffè grazie."';
 
-        // 2. (2.4s -> 4.8s) Il dottore si gira verso Enzo ed Enzo porge la tazzina (2,0)
+        // 2. (2.4s -> 4.8s) Il dottore si gira verso Enzo ed Enzo porge la tazzina (enzo.png 2,0)
         introTimers.push(setTimeout(() => {
             setDinoSprite(1, 0);
-            setEnzoFrame(2, 0);
+            setEnzoFrame(2, 0, 'images/enzo.png');
             barDialogue.textContent = '☕ Enzo: "Ecco il caffè!"';
         }, 2400));
 
-        // 3. (4.8s -> 7.2s) Il dottore prende il caffè: Enzo torna su (0,0) SENZA tazzina in mano
+        // 3. (4.8s -> 7.2s) Il dottore prende il caffè: Enzo passa su enzo2.png (2,1) con pollice in su senza tazzina!
         introTimers.push(setTimeout(() => {
-            setEnzoFrame(0, 0);
+            setEnzoFrame(2, 1, 'images/enzo2.png');
             setDinoSprite(0, 5);
             dino.style.bottom = `${baseDoctorY + 5}px`;
             barDialogue.textContent = '☕ *Slurp!* Dottore: "Ciao Enzo, grazie!"';
@@ -313,10 +315,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             setDinoSprite(1, 0);
         }, 6200));
 
-        // 4. (7.2s -> 9.6s) Enzo saluta senza caffè augurando buona fuga dalle Scotte
+        // 4. (7.2s -> 9.6s) Enzo saluta con la mano (enzo2.png 3,1) augurando buona fuga dalle Scotte
         introTimers.push(setTimeout(() => {
             setDinoSprite(0, 5);
-            setEnzoFrame(0, 0);
+            setEnzoFrame(3, 1, 'images/enzo2.png');
             barDialogue.textContent = '👋 Enzo: "Ciao, buona fuga dalle Scotte!"';
         }, 7200));
 
