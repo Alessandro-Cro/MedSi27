@@ -140,7 +140,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             'images/pegaso2.png',
             'images/barella.png',
             'images/libri.png',
-            'images/siringa.png'
+            'images/siringa.png',
+            'images/laurea.png'
         ];
 
         let loadedCount = 0;
@@ -482,12 +483,13 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     // --- OSTACOLI ALTERNATI E DIFFICOLTÀ PROGRESSIVA ---
     function pickNextObstacleType() {
-        const allTypes = ['siringa', 'libri', 'barella'];
-
-        // All'inizio fa provare una siringa singola semplice
+        // I primi 2 ostacoli sono facili (siringa e libri)
         if (cactusCount === 1) return 'siringa';
+        if (cactusCount === 2) return 'libri';
 
-        // Evita sempre di ripetere lo stesso tipo due volte di fila
+        const allTypes = ['siringa', 'libri', 'barella', 'laurea'];
+
+        // Evita sempre di ripetere lo stesso ostacolo due volte di fila
         const candidates = allTypes.filter(t => t !== lastSpawnedType);
         return candidates[Math.floor(Math.random() * candidates.length)];
     }
@@ -515,8 +517,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         const speedIncrease = Math.min(score * 7.5, 240);
         let speed = 290 + speedIncrease;
 
-        // A difficoltà media/alta qualche ostacolo arriva ancora più veloce
-        if (score >= 7 && Math.random() < Math.min(0.15 + score * 0.012, 0.45)) {
+        // La laurea (come nella vita reale!) ogni tanto scatta più veloce anche a punteggi medi
+        if (type === 'laurea' && score >= 4 && Math.random() < 0.45) {
+            speed *= 1.24;
+        } else if (score >= 7 && Math.random() < Math.min(0.15 + score * 0.012, 0.45)) {
             speed *= 1.22;
         }
 
@@ -525,14 +529,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         // Andando avanti (da score >= 10), talvolta genera un secondo ostacolo ravvicinato (ostacolo doppio!)
         const doubleChance = score < 10 ? 0 : Math.min(0.14 + (score - 10) * 0.015, 0.42);
         if (Math.random() < doubleChance) {
-            // Il secondo elemento del blocco doppio è diverso dal primo (es. siringa + libri, o siringa + siringa se siringa)
+            const smallAndMed = ['siringa', 'laurea', 'libri'];
             const pairOptions = type === 'barella'
-                ? ['siringa']
-                : ['siringa', 'libri'].filter(t => t !== type || type === 'siringa');
+                ? ['siringa', 'laurea']
+                : smallAndMed.filter(t => t !== type);
             const secondType = pairOptions[Math.floor(Math.random() * pairOptions.length)];
 
-            // Distanza calibrata in base alla velocità:
-            // - Ravvicinato (salto singolo lungo) oppure leggermente distanziato (doppio salto rapido)
             const isTightCluster = Math.random() < 0.55;
             const gapPx = isTightCluster
                 ? Math.round(52 + speed * 0.06)
@@ -593,7 +595,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         nextSpawnTimer -= dt;
         if (nextSpawnTimer <= 0) {
             spawnObstacle();
-            // All'inizio intervallo più rilassato (1.6s - 2.4s), poi più serrato (0.9s - 1.55s)
             const minGap = Math.max(0.9, 1.65 - score * 0.028);
             const randomExtra = Math.max(0.55, 0.85 - score * 0.01);
             nextSpawnTimer = minGap + Math.random() * randomExtra;
@@ -660,6 +661,15 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     });
 
     function getCrashMessage(type) {
+        if (type === 'laurea') {
+            const laureaJokes = [
+                "🎓 Hai preso la laurea... almeno qui, visto che nella vita reale non succederà mai!",
+                "🎓 Complimenti Dottore! Peccato che fuori dalle Scotte ti manchino ancora 18 esami!",
+                "🎓 Laureato al primo tentativo! Svegliati, era solo un'allucinazione da sessione!",
+                "🎓 Hai centrato la laurea in pieno: l'unico modo in cui la vedrai quest'anno!"
+            ];
+            return laureaJokes[Math.floor(Math.random() * laureaJokes.length)];
+        }
         if (type === 'barella') return "🏥 Travolto da una barella in corsa!";
         if (type === 'libri') return "📚 Schiacciato dal mattoncino di Anatomia!";
         return "💉 Punto da una siringa a tradimento!";
