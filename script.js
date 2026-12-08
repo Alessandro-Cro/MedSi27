@@ -37,12 +37,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let shadowScore = 13;
     let gameStartTime = 0;
 
-    // Fisica del salto
+    // Fisica del salto (salto leggermente più basso)
     const GROUND_Y = 32;
     let dinoBottom = GROUND_Y;
     let velocityY = 0;
     const GRAVITY = -0.68;
-    const JUMP_FORCE = 13.5;
+    const JUMP_FORCE = 11.5;
     let isJumping = false;
 
     // Ostacoli e timing
@@ -57,9 +57,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let heliTimeoutId = null;
     let isHeliInSky = false;
 
-    // Animazione sprite medico
-    const FRAME_W = 60;
-    const FRAME_H = 75;
+    // Animazione sprite medico (scalata all'80%: 48x60px)
+    const FRAME_W = 48;
+    const FRAME_H = 60;
     const runFrames = [
         { col: 0, row: 2 },
         { col: 1, row: 2 },
@@ -75,9 +75,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     function setDeadPose() {
         // Posa sdraiata a terra (Riga 6, Colonna 3) ben appoggiata sul viale
-        dinoBottom = GROUND_Y - 6;
+        dinoBottom = GROUND_Y - 5;
         dino.style.bottom = `${dinoBottom}px`;
-        setDinoSprite(2, 5, 3);
+        setDinoSprite(2, 5, 2);
     }
 
     function updateScore(newScore) {
@@ -100,8 +100,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         isJumping = true;
         velocityY = JUMP_FORCE;
-        // xOffset = 6 taglia fuori la righina verticale nera a sinistra nel frame di salto
-        setDinoSprite(1, 5, 3, -6);
+        setDinoSprite(1, 5, 2, -5);
     }
 
     gameArea.addEventListener('touchstart', (e) => {
@@ -214,8 +213,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     function checkCollision(obsEl) {
         const dRect = dino.getBoundingClientRect();
         const oRect = obsEl.getBoundingClientRect();
-        const padX = 14;
-        const padY = 10;
+        const padX = 11;
+        const padY = 8;
 
         return !(
             dRect.right - padX < oRect.left + padX ||
