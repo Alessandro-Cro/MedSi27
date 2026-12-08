@@ -1,11 +1,17 @@
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
+    padding: 0;
     font-family: Arial, sans-serif;
-    background-color: #f0f0f0;
+    background-color: #111;
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    width: 100vw;
+    height: 100dvh;
     flex-direction: column;
     overflow: hidden;
     user-select: none;
@@ -16,7 +22,7 @@ body {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.92);
+    background: rgba(0, 0, 0, 0.95);
     color: white;
     z-index: 9999;
     justify-content: center;
@@ -26,36 +32,194 @@ body {
     padding: 20px;
 }
 
-@media screen and (max-width: 768px) and (orientation: portrait) {
+@media screen and (max-width: 900px) and (orientation: portrait) {
     #rotateWarning {
         display: flex;
     }
 }
 
+/* --- SCHERMATA ARCADE INIZIALE --- */
+#arcadeSplash {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #141e30 0%, #090d16 100%);
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 500;
+    font-family: 'Courier New', Courier, monospace;
+    text-align: center;
+    padding: 20px;
+}
+
+.arcade-scanlines {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 2px,
+        transparent 2px,
+        transparent 4px
+    );
+    pointer-events: none;
+}
+
+.arcade-box {
+    max-width: 560px;
+    width: 100%;
+    border: 3px solid #00e5ff;
+    box-shadow: 0 0 25px rgba(0, 229, 255, 0.35), inset 0 0 15px rgba(0, 229, 255, 0.2);
+    border-radius: 12px;
+    padding: 24px 20px;
+    background: rgba(10, 15, 28, 0.9);
+    position: relative;
+    z-index: 2;
+}
+
+.arcade-top {
+    color: #ff5252;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    margin: 0 0 12px 0;
+    font-weight: bold;
+}
+
+.arcade-title {
+    font-size: clamp(1.7rem, 5vw, 2.6rem);
+    color: #ffea00;
+    text-shadow: 3px 3px 0px #d50000;
+    margin: 0 0 20px 0;
+    letter-spacing: 2px;
+}
+
+.arcade-loader-wrap {
+    width: 80%;
+    height: 16px;
+    border: 2px solid #00e5ff;
+    margin: 0 auto 12px auto;
+    padding: 2px;
+    border-radius: 4px;
+}
+
+.arcade-loader-bar {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #00e676, #00e5ff);
+    transition: width 0.2s linear;
+}
+
+.arcade-status {
+    font-size: 0.9rem;
+    color: #80d8ff;
+    margin: 6px 0 16px 0;
+}
+
+#arcadeEnterBtn {
+    background: #ffea00;
+    color: #111;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    font-size: 1.2rem;
+    padding: 10px 26px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #c6a700;
+    margin-bottom: 16px;
+}
+
+#arcadeEnterBtn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #c6a700;
+}
+
+.arcade-blink {
+    animation: blinkArcade 0.9s steps(2, start) infinite;
+}
+
+@keyframes blinkArcade {
+    to { visibility: hidden; }
+}
+
+.arcade-credit {
+    margin: 12px 0 0 0;
+    font-size: 0.85rem;
+    color: #00e676;
+    letter-spacing: 1px;
+}
+
+/* --- MENU PRINCIPALE & COUNTDOWN --- */
 #startScreen {
+    width: 100%;
+    height: 100dvh;
+    background: linear-gradient(135deg, #f4f7f9 0%, #e1ecf4 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 20px;
+    padding: 16px;
 }
 
 #startScreen h1 {
-    font-size: 2.6rem;
+    font-size: clamp(1.8rem, 4.5vw, 2.6rem);
     color: #007bff;
+    margin: 0 0 8px 0;
+}
+
+#countdownBox {
+    background: #1a237e;
+    color: #fff;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.95rem;
+    font-weight: bold;
     margin-bottom: 10px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#countdownTimer {
+    color: #ffea00;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 1.05rem;
+}
+
+#orientationMessage {
+    font-size: 14px;
+    color: #d9534f;
+    margin: 0 0 10px 0;
+    max-width: 380px;
+}
+
+#playerName {
+    padding: 8px 12px;
+    font-size: 16px;
+    border-radius: 6px;
+    border: 1px solid #bbb;
+    text-align: center;
+    width: 220px;
+}
+
+.menu-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
 }
 
 #startButton {
-    padding: 10px 28px;
-    font-size: 1.2rem;
+    padding: 10px 26px;
+    font-size: 1.1rem;
     background-color: #28a745;
     color: white;
     border: none;
-    border-radius: 5px;
+    border-radius: 6px;
     cursor: pointer;
-    margin-top: 10px;
+    font-weight: bold;
 }
 
 #startButton:hover {
@@ -63,57 +227,49 @@ body {
 }
 
 #fullscreenButton {
-    padding: 10px 20px;
-    font-size: 16px;
+    padding: 10px 18px;
+    font-size: 15px;
     background-color: #007bff;
     color: white;
     border: none;
-    border-radius: 5px;
+    border-radius: 6px;
     cursor: pointer;
-    margin-top: 10px;
 }
 
 #fullscreenButton:hover {
     background-color: #0056b3;
 }
 
-#orientationMessage {
-    font-size: 15px;
-    color: #d9534f;
-    margin-bottom: 12px;
-    max-width: 360px;
-}
-
-#playerName {
-    padding: 8px;
-    font-size: 16px;
-    border-radius: 5px;
-    border: 1px solid #ccc;
-    text-align: center;
+.menu-credit {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #666;
+    font-family: 'Courier New', Courier, monospace;
 }
 
 #leaderboard {
     position: absolute;
     top: 10px;
     right: 10px;
-    background: rgba(0, 0, 0, 0.82);
+    background: rgba(0, 0, 0, 0.84);
     color: white;
-    padding: 14px 22px;
+    padding: 12px 18px;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 13px;
     z-index: 10;
 }
 
 #leaderboard h2 {
-    margin: 0 0 8px 0;
-    font-size: 16px;
+    margin: 0 0 6px 0;
+    font-size: 15px;
     text-align: center;
 }
 
 #leaderboard p {
-    margin: 4px 0;
+    margin: 3px 0;
 }
 
+/* --- AREA DI GIOCO RESPONSIVE --- */
 #gameArea {
     width: 92%;
     max-width: 880px;
@@ -127,6 +283,37 @@ body {
     touch-action: manipulation;
 }
 
+/* Adattamento automatico a schermo intero su smartphone in orizzontale */
+@media screen and (max-width: 950px) and (orientation: landscape) {
+    #gameArea {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100dvh;
+        border: none;
+        margin: 0;
+    }
+
+    #leaderboard {
+        top: 6px;
+        right: 6px;
+        padding: 8px 12px;
+        font-size: 11px;
+    }
+
+    #leaderboard h2 {
+        font-size: 12px;
+    }
+
+    #startScreen h1 {
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+    }
+
+    #orientationMessage {
+        display: none; /* Su mobile già in landscape nascondiamo l'avviso per dare spazio al form */
+    }
+}
+
 /* CONGELA TUTTE LE ANIMAZIONI CSS QUANDO SI PERDE UNA VITA O AL GAME OVER */
 #gameArea.paused * {
     animation-play-state: paused !important;
@@ -136,15 +323,113 @@ body {
     position: absolute;
     top: 10px;
     left: 0;
-    font-size: 1.4rem;
+    font-size: 1.35rem;
     font-weight: bold;
     color: #b71c1c;
     display: flex;
     justify-content: space-between;
     width: 100%;
-    padding: 0 15px;
-    box-sizing: border-box;
-    z-index: 6;
+    padding: 0 16px;
+    z-index: 15;
+}
+
+/* --- SCENA INTRODUTTIVA: BAR CON ENZO --- */
+#barIntroScene {
+    position: absolute;
+    inset: 0;
+    background-image: url('images/bar.jpeg');
+    background-size: cover;
+    background-position: left bottom;
+    z-index: 12;
+}
+
+/* Enzo dietro al bancone a sinistra (griglia 4 colonne x 2 righe, gambe tagliate dal bancone) */
+#enzoSprite {
+    position: absolute;
+    bottom: 84px;
+    left: 17%;
+    width: 72px;
+    height: 72px;
+    background-image: url('images/enzo.png');
+    background-size: 400% 200%;
+    background-position: 0% 0%;
+    background-repeat: no-repeat;
+    clip-path: inset(0 0 36% 0); /* Nasconde dal bacino in giù così sembra dietro al bancone! */
+    z-index: 13;
+}
+
+#barDialogue {
+    position: absolute;
+    top: 46px;
+    left: 14%;
+    background: rgba(255, 255, 255, 0.94);
+    color: #222;
+    border: 2px solid #2e7d32;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 0.95rem;
+    font-weight: bold;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+    z-index: 14;
+}
+
+#skipIntroBtn {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    border: 1px solid #fff;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    z-index: 16;
+}
+
+/* --- TRANSIZIONE A MURO TRA BAR E ESTERNO --- */
+#wallTransition {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    width: 100%;
+    height: 100%;
+    background: repeating-linear-gradient(
+        90deg,
+        #cfd8dc 0px,
+        #cfd8dc 38px,
+        #b0bec5 38px,
+        #b0bec5 42px
+    );
+    border-left: 10px solid #455a64;
+    border-right: 10px solid #455a64;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    pointer-events: none;
+}
+
+.wall-door-badge {
+    background: #2e7d32;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    border: 3px solid white;
+    font-weight: bold;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+#wallTransition.wipe-active {
+    animation: wallWipeAcross 0.75s ease-in-out forwards;
+}
+
+@keyframes wallWipeAcross {
+    0%   { left: 100%; }
+    45%  { left: 0%; }
+    55%  { left: 0%; }
+    100% { left: -105%; }
 }
 
 /* --- 1. NUVOLE LENTE IN SECONDO PIANO --- */
@@ -277,7 +562,6 @@ body {
     z-index: 1;
 }
 
-/* Ospedale Le Scotte intero e proporzionato sulla collina */
 #hospitalBg {
     position: absolute;
     bottom: 56px;
@@ -293,7 +577,6 @@ body {
     z-index: 3;
 }
 
-/* Prato basso che raccorda l'ospedale al marciapiede senza tagliare la base */
 #bgMeadow {
     position: absolute;
     bottom: 32px;
@@ -315,11 +598,10 @@ body {
     height: 32px;
     background: #8d8d8d;
     border-top: 4px solid #dcdcdc;
-    box-sizing: border-box;
     z-index: 4;
 }
 
-/* IL MEDICO SUL VIALE (Ridimensionato proporzionalmente a 48x60px) */
+/* IL MEDICO (Dimensioni identiche: 48x60px sia nel bar che fuori) */
 #dino {
     position: absolute;
     bottom: 32px;
@@ -332,7 +614,7 @@ body {
     background-repeat: no-repeat;
     transform: scaleX(-1);
     image-rendering: pixelated;
-    z-index: 4;
+    z-index: 14; /* Sopra al bar durante l'intro e sopra il viale fuori */
 }
 
 /* OSTACOLI SUL VIALE */
@@ -370,16 +652,18 @@ body {
 
 #jumpButton {
     position: absolute;
-    z-index: 5;
+    z-index: 15;
     bottom: 12px;
     right: 12px;
-    padding: 18px 36px;
+    padding: 16px 32px;
     background-color: #007bff;
     color: white;
     border: none;
     border-radius: 10px;
     cursor: pointer;
     display: none;
+    font-size: 1rem;
+    font-weight: bold;
 }
 
 #gameOverScreen {
@@ -388,11 +672,12 @@ body {
     left: 50%;
     transform: translate(-50%, -50%);
     text-align: center;
-    z-index: 7;
-    background: rgba(0, 0, 0, 0.85);
+    z-index: 25;
+    background: rgba(0, 0, 0, 0.88);
     color: white;
-    padding: 20px 30px;
+    padding: 20px 28px;
     border-radius: 10px;
+    min-width: 260px;
 }
 
 #gameOverImage {
@@ -408,6 +693,7 @@ body {
     font-size: 16px;
     cursor: pointer;
     border-radius: 5px;
+    margin-top: 10px;
 }
 
 #restartGame:hover {
