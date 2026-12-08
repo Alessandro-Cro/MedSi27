@@ -27,6 +27,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const arcadeLoaderBar = document.getElementById('arcadeLoaderBar');
     const arcadeStatusText = document.getElementById('arcadeStatusText');
     const arcadeEnterBtn = document.getElementById('arcadeEnterBtn');
+    const splashHighScoreBtn = document.getElementById('splashHighScoreBtn');
+    const splashScoreModal = document.getElementById('splashScoreModal');
+    const splashLeaderboardBody = document.getElementById('splashLeaderboardBody');
+    const closeSplashScoreBtn = document.getElementById('closeSplashScoreBtn');
 
     const startScreen = document.getElementById('startScreen');
     const startButton = document.getElementById('startButton');
@@ -140,7 +144,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             img.src = src;
         });
 
-        // Fallback di sicurezza nel caso una connessione lentissima impieghi più di 4 secondi
         setTimeout(finishLoading, 4000);
 
         function enterMainMenu() {
@@ -151,8 +154,21 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         }
 
         arcadeEnterBtn.addEventListener('click', enterMainMenu);
+
+        // Bottone HIGH SCORE cliccabile nello Splash Screen
+        splashHighScoreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            updateLeaderboard();
+            splashScoreModal.style.display = 'flex';
+        });
+
+        closeSplashScoreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            splashScoreModal.style.display = 'none';
+        });
+
         document.addEventListener('keydown', (e) => {
-            if (arcadeSplash.style.display !== 'none' && (e.code === 'Enter' || e.code === 'Space')) {
+            if (arcadeSplash.style.display !== 'none' && splashScoreModal.style.display === 'none' && (e.code === 'Enter' || e.code === 'Space')) {
                 enterMainMenu();
             }
         });
@@ -188,7 +204,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         setInterval(updateTimer, 1000);
     }
 
-    // --- 3. SEQUENZA INTRODUTTIVA AL BAR CON ENZO (PIÙ LENTA E CHIARA) ---
+    // --- 3. SEQUENZA INTRODUTTIVA AL BAR CON ENZO ---
     function setEnzoFrame(col, row) {
         const xPct = (col / 3) * 100;
         const yPct = row * 100;
@@ -232,41 +248,51 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         barIntroScene.style.display = 'block';
         wallTransition.classList.remove('wipe-active');
 
-        // Posizionamento proporzionato di Enzo dietro al bancone anche su mobile
         const areaH = gameArea.clientHeight || 320;
+        const baseDoctorY = Math.round(areaH * 0.14);
+
+        // Posizionamento proporzionato di Enzo dietro al bancone
         enzoSprite.style.bottom = `${Math.round(areaH * 0.28)}px`;
         enzoSprite.style.left = '16%';
         enzoSprite.style.width = '76px';
         enzoSprite.style.height = '76px';
 
-        // Dottore di spalle sul bollino giallo davanti al bancone
+        // 1. (0.0s) Il dottore è al bancone rivolto verso di noi, poi si gira di schiena verso Enzo
         dino.style.left = '29%';
-        dino.style.bottom = `${Math.round(areaH * 0.14)}px`;
+        dino.style.bottom = `${baseDoctorY}px`;
         dino.style.transform = 'scaleX(1)';
-        setDinoSprite(1, 0);
+        setDinoSprite(1, 1); // Rivolto verso di noi
 
-        // Fase 1 (0.0s): Enzo prepara il caffè
         setEnzoFrame(0, 0);
         barDialogue.textContent = '☕ Enzo: "Ecco il tuo caffè!"';
 
-        // Fase 2 (0.8s): Enzo porge la tazzina fumante
+        // 2. (0.7s) Il dottore si gira di schiena verso Enzo e Enzo porge la tazzina
         introTimers.push(setTimeout(() => {
-            setEnzoFrame(2, 0);
-        }, 800));
+            setDinoSprite(1, 0); // Di schiena verso Enzo
+            setEnzoFrame(2, 0); // Enzo porge la tazzina
+        }, 700));
 
-        // Fase 3 (1.5s): Il dottore prende e beve il caffè al bancone
+        // 3. (1.5s) Animazione Slurp! Il dottore solleva il braccio per bere il caffè
         introTimers.push(setTimeout(() => {
-            setEnzoFrame(1, 1);
-            barDialogue.textContent = '☕ *Slurp!* Carica al 100%!';
+            setEnzoFrame(1, 1); // Enzo allunga la tazzina al bancone
+            barDialogue.textContent = '☕ *Slurp!* Che carica!';
+            setDinoSprite(0, 5); // Braccio alzato mentre beve
+            dino.style.bottom = `${baseDoctorY + 3}px`;
         }, 1500));
 
-        // Fase 4 (2.5s): Enzo fa il pollice in su e augura buona corsa
         introTimers.push(setTimeout(() => {
-            setEnzoFrame(2, 1);
-            barDialogue.textContent = '👍 Enzo: "Vai, corri alle Scotte!"';
-        }, 2500));
+            dino.style.bottom = `${baseDoctorY}px`;
+            setDinoSprite(1, 0);
+        }, 2200));
 
-        // Fase 5 (3.2s): Il dottore si gira e parte di corsa verso l'uscita!
+        // 4. (2.6s) Salutiamo Enzo e Enzo ci risaluta agitando la mano!
+        introTimers.push(setTimeout(() => {
+            setDinoSprite(0, 5); // Dottore saluta Enzo con la mano alzata
+            setEnzoFrame(3, 1); // Frame 08: Enzo risaluta con la mano alzata e la tazzina!
+            barDialogue.textContent = '👋 Enzo: "Ciao, corri fuori dalle Scotte!"';
+        }, 2600));
+
+        // 5. (3.7s) Il dottore si gira verso destra e parte di corsa (più lenta e ben visibile!)
         introTimers.push(setTimeout(() => {
             dino.style.transform = 'scaleX(-1)';
             let runX = 29;
@@ -280,32 +306,33 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 const dt = Math.min((now - prevT) / 1000, 0.05);
                 prevT = now;
 
-                runX += 34 * dt; // Velocità di corsa ben leggibile
+                // Velocità rallentata per rendere ben visibile l'uscita dal bar
+                runX += 20 * dt;
                 dino.style.left = `${runX}%`;
 
                 stepTimer += dt;
-                if (stepTimer >= 0.09) {
+                if (stepTimer >= 0.11) {
                     stepTimer = 0;
                     stepIdx = (stepIdx + 1) % runFrames.length;
                     setDinoSprite(runFrames[stepIdx].col, runFrames[stepIdx].row);
                 }
 
-                // Quando arriva al 64% parte la transizione a muro scorrevole (0.95s)
+                // Quando arriva al 64% parte la transizione a muro scorrevole (1.35s)
                 if (runX >= 64 && !wallTriggered) {
                     wallTriggered = true;
-                    wallTransition.style.animationDuration = '0.95s';
+                    wallTransition.style.animationDuration = '1.35s';
                     wallTransition.classList.add('wipe-active');
 
-                    // A metà transizione (460ms) cambia sfondo dal bar al viale esterno
+                    // A metà transizione (675ms) passa allo scenario esterno delle Scotte
                     introTimers.push(setTimeout(() => {
                         barIntroScene.style.display = 'none';
                         dino.style.left = '10%';
                         dino.style.bottom = `${GROUND_Y}px`;
-                    }, 460));
+                    }, 675));
 
                     introTimers.push(setTimeout(() => {
                         launchExternalRun();
-                    }, 950));
+                    }, 1350));
                 }
 
                 if (runX < 105) {
@@ -314,7 +341,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             }
 
             introRunFrameId = requestAnimationFrame(runOutOfBar);
-        }, 3200));
+        }, 3700));
     }
 
     skipIntroBtn.addEventListener('click', (e) => {
@@ -597,7 +624,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameArea.style.display = 'block';
         jumpButton.style.display = 'block';
 
-        // Parte dalla scena al bar con Enzo!
         playBarIntro();
     }
 
@@ -619,7 +645,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     document.getElementById('restartGame').addEventListener('click', resetGame);
 
-    // --- FIREBASE CLASSIFICA TOP 5 ---
+    // --- FIREBASE CLASSIFICA TOP 5 (Aggiorna sia il menu che il modale Start) ---
     function sanitizeName(name) {
         return name.replace(/[.#$\[\]\/]/g, "").trim().slice(0, 15);
     }
@@ -628,6 +654,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         const top5Query = query(ref(db, "leaderboard_medicina"), orderByChild("score"), limitToLast(5));
 
         get(top5Query).then((snapshot) => {
+            let html = "<h2>🏆 Top 5 MedSi27 🏆</h2>";
             if (snapshot.exists()) {
                 const entries = [];
                 snapshot.forEach((child) => {
@@ -638,16 +665,19 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 entries.sort((a, b) => b.score - a.score);
 
                 const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
-                leaderboard.innerHTML = "<h2>🏆 Top 5 MedSi27 🏆</h2>";
                 entries.forEach((entry, i) => {
-                    leaderboard.innerHTML += `<p>${medals[i]} ${entry.name} - <strong>${entry.score}</strong> pt</p>`;
+                    html += `<p>${medals[i]} ${entry.name} - <strong>${entry.score}</strong> pt</p>`;
                 });
             } else {
-                leaderboard.innerHTML = "<h2>🏆 Top 5 MedSi27 🏆</h2><p>Nessun punteggio</p>";
+                html += "<p>Nessun punteggio</p>";
             }
+            leaderboard.innerHTML = html;
+            if (splashLeaderboardBody) splashLeaderboardBody.innerHTML = html;
         }).catch((error) => {
             console.error("Errore Firebase Leaderboard:", error);
-            leaderboard.innerHTML = "<p>Classifica non disponibile</p>";
+            const errHtml = "<p>Classifica non disponibile</p>";
+            leaderboard.innerHTML = errHtml;
+            if (splashLeaderboardBody) splashLeaderboardBody.innerHTML = errHtml;
         });
     }
 
