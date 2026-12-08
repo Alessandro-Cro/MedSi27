@@ -429,18 +429,45 @@ body {
     animation-play-state: paused !important;
 }
 
+/* --- HUD ARCADE (CUORI PIXEL-ART + PUNTI 8-BIT) --- */
 #scoreArea {
     position: absolute;
-    top: 10px;
+    top: 12px;
     left: 0;
-    font-size: 1.35rem;
-    font-weight: bold;
-    color: #b71c1c;
     display: flex;
     justify-content: space-between;
+    align-items: center;
     width: 100%;
-    padding: 0 16px;
+    padding: 0 18px;
     z-index: 15;
+    pointer-events: none;
+}
+
+#livesContainer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pixel-heart {
+    width: 26px;
+    height: 24px;
+    display: block;
+    shape-rendering: crispEdges;
+    filter: drop-shadow(2px 2px 0px #090d16);
+}
+
+#score {
+    font-family: 'Press Start 2P', 'Courier New', monospace;
+    font-size: clamp(0.85rem, 2.2vw, 1.1rem);
+    color: #ffea00;
+    letter-spacing: 1px;
+    text-shadow:
+        2px 2px 0px #090d16,
+        -1px -1px 0px #090d16,
+        1px -1px 0px #090d16,
+        -1px 1px 0px #090d16,
+        0px 3px 0px #b71c1c;
 }
 
 /* --- SCENA INTRODUTTIVA: BAR CON ENZO --- */
@@ -470,7 +497,7 @@ body {
 
 #barDialogue {
     position: absolute;
-    top: 44px;
+    top: 48px;
     left: 28%;
     background: rgba(13, 19, 32, 0.94);
     color: #ffea00;
@@ -512,8 +539,8 @@ body {
     padding: 12px 24px;
     border-radius: 8px;
     border: 3px solid #00e5ff;
-    font-weight: bold;
-    font-size: 1.2rem;
+    font-family: 'Press Start 2P', 'Courier New', monospace;
+    font-size: 0.95rem;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
