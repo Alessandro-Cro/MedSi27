@@ -64,6 +64,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let score = 0;
     let shadowScore = 13;
     let gameStartTime = 0;
+    let lastObstacleType = "siringa";
 
     // Fisica del salto
     const GROUND_Y = 24;
@@ -136,7 +137,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             'images/doc1.png',
             'images/lescottine.png',
             'images/pegaso2.png',
-            'images/cactus-sprite.png'
+            'images/barella.png',
+            'images/libri.png',
+            'images/siringa.png'
         ];
 
         let loadedCount = 0;
@@ -277,13 +280,11 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         const areaH = gameArea.clientHeight || 320;
         const enzoSize = Math.round(areaH * 0.48);
 
-        // Enzo dietro al piano di marmo del bancone
         enzoSprite.style.bottom = `${Math.round(areaH * 0.25)}px`;
         enzoSprite.style.left = '18%';
         enzoSprite.style.width = `${enzoSize}px`;
         enzoSprite.style.height = `${enzoSize}px`;
 
-        // Dottore scala 2.2x davanti al bancone sul bollino giallo
         setDinoScale(2.2);
         const baseDoctorY = Math.round(areaH * 0.11);
         dino.style.left = '33%';
@@ -291,18 +292,18 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         dino.style.transform = 'scaleX(1)';
         setDinoSprite(1, 1);
 
-        // 1. (0.0s -> 2.4s) Dottore ordina il caffè (Enzo su enzo.png 0,0)
+        // 1. Dottore ordina il caffè
         setEnzoFrame(0, 0, 'images/enzo.png');
         barDialogue.textContent = '🧑‍⚕️ Dottore: "Ciao Enzo, un caffè grazie."';
 
-        // 2. (2.4s -> 4.8s) Il dottore si gira verso Enzo ed Enzo porge la tazzina (enzo.png 2,0)
+        // 2. Enzo porge il caffè
         introTimers.push(setTimeout(() => {
             setDinoSprite(1, 0);
             setEnzoFrame(2, 0, 'images/enzo.png');
             barDialogue.textContent = '☕ Enzo: "Ecco il caffè!"';
         }, 2400));
 
-        // 3. (4.8s -> 7.2s) Il dottore prende il caffè: Enzo passa su enzo2.png (2,1) con pollice in su senza tazzina!
+        // 3. Dottore prende il caffè: Enzo passa su enzo2.png (pollice in su senza tazzina)
         introTimers.push(setTimeout(() => {
             setEnzoFrame(2, 1, 'images/enzo2.png');
             setDinoSprite(0, 5);
@@ -315,14 +316,14 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             setDinoSprite(1, 0);
         }, 6200));
 
-        // 4. (7.2s -> 9.6s) Enzo saluta con la mano (enzo2.png 3,1) augurando buona fuga dalle Scotte
+        // 4. Enzo saluta con la mano (enzo2.png)
         introTimers.push(setTimeout(() => {
             setDinoSprite(0, 5);
             setEnzoFrame(3, 1, 'images/enzo2.png');
             barDialogue.textContent = '👋 Enzo: "Ciao, buona fuga dalle Scotte!"';
         }, 7200));
 
-        // 5. (9.6s) Il dottore si gira verso destra ed esce di corsa
+        // 5. Dottore esce di corsa verso destra
         introTimers.push(setTimeout(() => {
             dino.style.transform = 'scaleX(-1)';
             let runX = 33;
@@ -351,7 +352,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                     wallTransition.style.animationDuration = '1.5s';
                     wallTransition.classList.add('wipe-active');
 
-                    // A metà transizione (720ms): il muro copre lo schermo e cambia lo scenario
                     introTimers.push(setTimeout(() => {
                         if (introRunFrameId) {
                             cancelAnimationFrame(introRunFrameId);
@@ -364,7 +364,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                         setDinoSprite(0, 2);
                     }, 720));
 
-                    // Attende la fine completa dello scorrimento fluido (1500ms)
                     introTimers.push(setTimeout(() => {
                         launchExternalRun();
                     }, 1500));
@@ -480,23 +479,28 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         }, delay);
     }
 
-    // --- OSTACOLI ---
+    // --- OSTACOLI A TEMA SCOTTE (SIRINGA, LIBRI, BARELLA) ---
     function spawnObstacle() {
         const el = document.createElement('div');
         el.classList.add('cactus');
         cactusCount++;
 
-        let type = 'small';
-        if (cactusCount > 5) {
+        let type = 'siringa';
+        let isFast = false;
+
+        if (cactusCount <= 2) {
+            type = 'siringa';
+        } else {
             const r = Math.random();
-            if (consecutiveJumps >= 10 && Math.random() < 0.12) {
-                type = 'ultrafast';
-            } else if (r < 0.5) {
-                type = 'small';
-            } else if (r < 0.8) {
-                type = 'large';
+            if (r < 0.38) {
+                type = 'siringa';
+                if (consecutiveJumps >= 8 && Math.random() < 0.25) {
+                    isFast = true;
+                }
+            } else if (r < 0.72) {
+                type = 'libri';
             } else {
-                type = 'wide';
+                type = 'barella';
             }
         }
 
@@ -507,10 +511,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         const difficultyBonus = Math.min(score * 3.5, 180);
         let speed = 340 + difficultyBonus;
-        if (type === 'ultrafast') speed *= 1.45;
-        else if (Math.random() < 0.25) speed *= 1.2;
+        if (isFast) speed *= 1.38;
+        else if (Math.random() < 0.22) speed *= 1.16;
 
-        obstacles.push({ el, x: startX, speed });
+        obstacles.push({ el, x: startX, speed, type });
     }
 
     function clearObstacles() {
@@ -562,7 +566,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         nextSpawnTimer -= dt;
         if (nextSpawnTimer <= 0) {
             spawnObstacle();
-            const minGap = Math.max(0.85, 1.3 - score * 0.005);
+            const minGap = Math.max(0.88, 1.32 - score * 0.005);
             nextSpawnTimer = minGap + Math.random() * 0.9;
         }
 
@@ -572,11 +576,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             obs.el.style.left = `${obs.x}px`;
 
             if (checkCollision(obs.el)) {
+                lastObstacleType = obs.type;
                 handleLifeLost();
                 return;
             }
 
-            if (obs.x < -100) {
+            if (obs.x < -110) {
                 obs.el.remove();
                 obstacles.splice(i, 1);
                 updateScore(score + 1);
@@ -625,6 +630,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         animationFrameId = requestAnimationFrame(gameLoop);
     });
 
+    function getCrashMessage(type) {
+        if (type === 'barella') return "🏥 Travolto da una barella in corsa!";
+        if (type === 'libri') return "📚 Schiacciato dal mattoncino di Anatomia!";
+        return "💉 Punto da una siringa a tradimento!";
+    }
+
     function showGameOverScreen() {
         const gameOverText = document.getElementById('gameOverText');
         const gameOverReason = document.getElementById('gameOverReason');
@@ -633,7 +644,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         document.getElementById('gameOverScreen').style.display = 'block';
         gameOverText.textContent = `Game Over! Punteggio: ${score}`;
-        gameOverReason.textContent = isChallengeExpired() ? "Tempo scaduto: punteggio non valido per la classifica." : "";
+        gameOverReason.textContent = isChallengeExpired()
+            ? "Tempo scaduto: punteggio non valido per la classifica."
+            : getCrashMessage(lastObstacleType);
         gameOverImage.style.display = 'none';
         restartButton.style.display = 'block';
     }
@@ -687,7 +700,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     document.getElementById('restartGame').addEventListener('click', resetGame);
 
-    // --- NORMALIZZAZIONE NOME E COGNOME (Title Case, zero doppioni su Firebase) ---
     function formatFullName(raw) {
         const cleaned = raw
             .replace(/[.#$\[\]\/0-9_!?"@%^&*()+=<>~`\\|;:]/g, "")
