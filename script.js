@@ -1,853 +1,776 @@
-* {
-    box-sizing: border-box;
-}
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
 
-body {
-    margin: 0;
-    padding: 0;
-    font-family: Arial, sans-serif;
-    background-color: #090d16;
-    color: #fff;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100vw;
-    height: 100dvh;
-    flex-direction: column;
-    overflow: hidden;
-    user-select: none;
-    -webkit-user-select: none;
-}
+(() => {
+    // =========================================================================
+    // DATA SCADENZA SFIDA (Modifica questa data quando decidi la chiusura!)
+    // Formato: "AAAA-MM-GGTHH:MM:SS"
+    // =========================================================================
+    const DEADLINE_DATE = "2026-12-20T23:59:59";
 
-#rotateWarning {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.96);
-    color: white;
-    z-index: 9999;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    font-size: 1.4rem;
-    padding: 20px;
-}
+    const firebaseConfig = {
+        apiKey: "AIzaSyB4hmY1DIjID2DuYyiXTFZDUP3dNIU8V1s",
+        authDomain: "dino-8148f.firebaseapp.com",
+        databaseURL: "https://dino-8148f-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "dino-8148f",
+        storageBucket: "dino-8148f.appspot.com",
+        messagingSenderId: "250616453153",
+        appId: "1:250616453153:web:bbf29808a8b869a0a9eb60",
+        measurementId: "G-PW9C89WJ74"
+    };
 
-@media screen and (max-width: 900px) and (orientation: portrait) {
-    #rotateWarning {
-        display: flex;
-    }
-}
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
 
-/* --- SCHERMATA ARCADE INIZIALE --- */
-#arcadeSplash {
-    position: fixed;
-    inset: 0;
-    background: radial-gradient(circle at center, #121826 0%, #06090f 100%);
-    color: #fff;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 500;
-    font-family: 'Courier New', Courier, monospace;
-    text-align: center;
-    padding: 20px;
-}
+    // Elementi DOM
+    const arcadeSplash = document.getElementById('arcadeSplash');
+    const arcadeLoaderBar = document.getElementById('arcadeLoaderBar');
+    const arcadeStatusText = document.getElementById('arcadeStatusText');
+    const arcadeEnterBtn = document.getElementById('arcadeEnterBtn');
+    const splashHighScoreBtn = document.getElementById('splashHighScoreBtn');
+    const splashScoreModal = document.getElementById('splashScoreModal');
+    const splashLeaderboardBody = document.getElementById('splashLeaderboardBody');
+    const closeSplashScoreBtn = document.getElementById('closeSplashScoreBtn');
 
-.arcade-scanlines {
-    position: absolute;
-    inset: 0;
-    background: repeating-linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, 0.03) 0px,
-        rgba(255, 255, 255, 0.03) 2px,
-        transparent 2px,
-        transparent 4px
-    );
-    pointer-events: none;
-}
+    const startScreen = document.getElementById('startScreen');
+    const startButton = document.getElementById('startButton');
+    const fullscreenButton = document.getElementById('fullscreenButton');
+    const playerNameInput = document.getElementById('playerName');
+    const leaderboard = document.getElementById('leaderboard');
+    const countdownTimerEl = document.getElementById('countdownTimer');
 
-.arcade-box {
-    max-width: 560px;
-    width: 100%;
-    border: 3px solid #00e5ff;
-    box-shadow: 0 0 25px rgba(0, 229, 255, 0.35), inset 0 0 15px rgba(0, 229, 255, 0.2);
-    border-radius: 12px;
-    padding: 22px 20px;
-    background: rgba(9, 13, 22, 0.94);
-    position: relative;
-    z-index: 2;
-}
+    const gameArea = document.getElementById('gameArea');
+    const dino = document.getElementById('dino');
+    const jumpButton = document.getElementById('jumpButton');
+    const livesContainer = document.getElementById('livesContainer');
+    const scoreDisplay = document.getElementById('score');
+    const sky = document.getElementById('sky');
 
-.arcade-top-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-    padding: 0 6px;
-}
+    // Elementi Intro Bar con Enzo & Transizione
+    const barIntroScene = document.getElementById('barIntroScene');
+    const enzoSprite = document.getElementById('enzoSprite');
+    const barDialogue = document.getElementById('barDialogue');
+    const wallTransition = document.getElementById('wallTransition');
 
-.arcade-tag {
-    color: #80d8ff;
-    font-size: 0.9rem;
-    font-weight: bold;
-    letter-spacing: 1.5px;
-}
+    // Stato del gioco
+    let gameActive = false;
+    let introActive = false;
+    let hasPlayedIntro = false;
+    let introTimers = [];
+    let introRunFrameId = null;
 
-#splashHighScoreBtn {
-    background: rgba(255, 234, 0, 0.14);
-    color: #ffea00;
-    border: 1.5px solid #ffea00;
-    border-radius: 6px;
-    padding: 5px 12px;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 0.9rem;
-    font-weight: bold;
-    cursor: pointer;
-    transition: background 0.15s, transform 0.1s;
-}
+    let playerName = "";
+    let lives = 3;
+    let score = 0;
+    let shadowScore = 13;
+    let gameStartTime = 0;
 
-#splashHighScoreBtn:hover {
-    background: rgba(255, 234, 0, 0.28);
-}
+    // Fisica del salto
+    const GROUND_Y = 24;
+    let dinoBottom = GROUND_Y;
+    let velocityY = 0;
+    const GRAVITY = -0.68;
+    const JUMP_FORCE = 11.5;
+    let isJumping = false;
 
-#splashHighScoreBtn:active {
-    transform: scale(0.96);
-}
+    // Ostacoli e timing
+    let obstacles = [];
+    let cactusCount = 0;
+    let consecutiveJumps = 0;
+    let nextSpawnTimer = 0;
+    let lastFrameTime = 0;
+    let animationFrameId = null;
 
-#splashScoreModal {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.85);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 600;
-    padding: 20px;
-}
+    // Gestione elicottero Pegaso 2
+    let heliTimeoutId = null;
+    let isHeliInSky = false;
 
-.splash-modal-content {
-    background: #0d1320;
-    border: 2px solid #ffea00;
-    box-shadow: 0 0 25px rgba(255, 234, 0, 0.35);
-    border-radius: 12px;
-    padding: 22px 28px;
-    max-width: 360px;
-    width: 100%;
-    color: #fff;
-    text-align: center;
-}
+    // Dimensioni sprite medico (48x60 fuori, scalato 2.2x nel bar)
+    let activeFrameW = 48;
+    let activeFrameH = 60;
+    const runFrames = [
+        { col: 0, row: 2 },
+        { col: 1, row: 2 },
+        { col: 2, row: 2 },
+        { col: 1, row: 2 }
+    ];
+    let currentFrameIndex = 0;
+    let spriteAnimTimer = 0;
 
-.splash-modal-content h2 {
-    color: #ffea00;
-    margin: 0 0 12px 0;
-    font-size: 1.2rem;
-}
+    // Cuori pixel-art 8-bit SVG per l'HUD arcade
+    const FULL_HEART_SVG = `<svg class="pixel-heart" viewBox="0 0 11 10" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#090d16" d="M2 0h3v1h1V0h3v1h1v1h1v3h-1v2H9v1H8v1H6v1H5V9H3V8H2V7H1V5H0V2h1V1h1V0z"/>
+        <path fill="#ff1744" d="M2 1h3v1h1V1h3v1h1v3H9v2H8v1H6v1H5V8H3V7H2V5H1V2h1V1z"/>
+        <path fill="#ff8a80" d="M2 2h1v1H2V2zm1-1h1v1H3V1z"/>
+    </svg>`;
 
-.splash-modal-content p {
-    margin: 6px 0;
-    font-size: 0.95rem;
-}
+    const EMPTY_HEART_SVG = `<svg class="pixel-heart" viewBox="0 0 11 10" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#090d16" d="M2 0h3v1h1V0h3v1h1v1h1v3h-1v2H9v1H8v1H6v1H5V9H3V8H2V7H1V5H0V2h1V1h1V0z"/>
+        <path fill="#37474f" d="M2 1h3v1h1V1h3v1h1v3H9v2H8v1H6v1H5V8H3V7H2V5H1V2h1V1z"/>
+    </svg>`;
 
-#closeSplashScoreBtn {
-    margin-top: 14px;
-    background: #ffea00;
-    color: #111;
-    border: none;
-    border-radius: 6px;
-    padding: 8px 20px;
-    font-family: 'Courier New', Courier, monospace;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.arcade-title {
-    font-size: clamp(1.7rem, 5vw, 2.5rem);
-    color: #ffea00;
-    text-shadow: 3px 3px 0px #d50000;
-    margin: 0 0 18px 0;
-    letter-spacing: 2px;
-}
-
-.arcade-loader-wrap {
-    width: 80%;
-    height: 16px;
-    border: 2px solid #00e5ff;
-    margin: 0 auto 12px auto;
-    padding: 2px;
-    border-radius: 4px;
-}
-
-.arcade-loader-bar {
-    width: 0%;
-    height: 100%;
-    background: linear-gradient(90deg, #00e676, #00e5ff);
-    transition: width 0.2s linear;
-}
-
-.arcade-status {
-    font-size: 0.9rem;
-    color: #80d8ff;
-    margin: 6px 0 16px 0;
-}
-
-/* Tasto PRESS START sempre visibile e cliccabile con effetto pulsante arcade */
-#arcadeEnterBtn {
-    background: #ffea00;
-    color: #111;
-    font-family: 'Courier New', Courier, monospace;
-    font-weight: bold;
-    font-size: 1.25rem;
-    padding: 12px 30px;
-    border: 2px solid #fff59d;
-    border-radius: 8px;
-    cursor: pointer;
-    box-shadow: 0 6px 0 #b28900, 0 0 16px rgba(255, 234, 0, 0.5);
-    margin-bottom: 14px;
-    transition: transform 0.08s, box-shadow 0.08s;
-}
-
-.arcade-press {
-    animation: arcadeButtonPulse 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes arcadeButtonPulse {
-    0% {
-        transform: translateY(0px) scale(1);
-        box-shadow: 0 6px 0 #b28900, 0 0 14px rgba(255, 234, 0, 0.45);
-        background-color: #ffea00;
-    }
-    100% {
-        transform: translateY(3px) scale(0.97);
-        box-shadow: 0 3px 0 #b28900, 0 0 24px rgba(255, 234, 0, 0.85);
-        background-color: #fff176;
-    }
-}
-
-#arcadeEnterBtn:active {
-    animation: none;
-    transform: translateY(5px);
-    box-shadow: 0 1px 0 #b28900;
-}
-
-.arcade-credit {
-    margin: 10px 0 0 0;
-    font-size: 0.85rem;
-    color: #00e676;
-    letter-spacing: 1px;
-}
-
-/* --- MENU PRINCIPALE SU SFONDO SCURO --- */
-#startScreen {
-    width: 100%;
-    height: 100dvh;
-    background: radial-gradient(circle at center, #121826 0%, #06090f 100%);
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 16px;
-}
-
-#startScreen h1 {
-    font-size: clamp(1.8rem, 4.5vw, 2.6rem);
-    color: #ffea00;
-    text-shadow: 2px 2px 0px #d50000;
-    margin: 0 0 10px 0;
-}
-
-#countdownBox {
-    background: rgba(0, 229, 255, 0.12);
-    border: 1.5px solid #00e5ff;
-    color: #e0f7fa;
-    padding: 7px 18px;
-    border-radius: 20px;
-    font-size: 0.95rem;
-    font-weight: bold;
-    margin-bottom: 12px;
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.2);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-#countdownTimer {
-    color: #ffea00;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 1.05rem;
-}
-
-#orientationMessage {
-    font-size: 14px;
-    color: #ff8a80;
-    margin: 0 0 12px 0;
-    max-width: 380px;
-}
-
-#playerName {
-    padding: 10px 14px;
-    font-size: 16px;
-    border-radius: 6px;
-    border: 2px solid #00e5ff;
-    background-color: #141c2b;
-    color: #ffffff;
-    text-align: center;
-    width: 270px;
-    outline: none;
-}
-
-#playerName::placeholder {
-    color: #90a4ae;
-}
-
-#playerName:focus {
-    border-color: #ffea00;
-    box-shadow: 0 0 10px rgba(255, 234, 0, 0.35);
-}
-
-.menu-buttons {
-    display: flex;
-    gap: 10px;
-    margin-top: 12px;
-}
-
-#startButton {
-    padding: 10px 26px;
-    font-size: 1.1rem;
-    background-color: #00c853;
-    color: #06090f;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
-    box-shadow: 0 3px 0 #009624;
-}
-
-#startButton:hover {
-    background-color: #00e676;
-}
-
-#fullscreenButton {
-    padding: 10px 18px;
-    font-size: 15px;
-    background-color: #00b0ff;
-    color: #06090f;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
-    box-shadow: 0 3px 0 #0081cb;
-}
-
-#fullscreenButton:hover {
-    background-color: #40c4ff;
-}
-
-.menu-credit {
-    margin-top: 14px;
-    font-size: 12px;
-    color: #00e676;
-    font-family: 'Courier New', Courier, monospace;
-}
-
-#leaderboard {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    background: rgba(13, 19, 32, 0.92);
-    border: 1.5px solid #00e5ff;
-    box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
-    color: white;
-    padding: 12px 18px;
-    border-radius: 8px;
-    font-size: 13px;
-    z-index: 10;
-}
-
-#leaderboard h2 {
-    margin: 0 0 6px 0;
-    font-size: 15px;
-    text-align: center;
-    color: #ffea00;
-}
-
-#leaderboard p {
-    margin: 3px 0;
-}
-
-/* --- AREA DI GIOCO RESPONSIVE --- */
-#gameArea {
-    width: 92%;
-    max-width: 880px;
-    height: 320px;
-    border: 2px solid #00e5ff;
-    box-shadow: 0 0 25px rgba(0, 229, 255, 0.25);
-    overflow: hidden;
-    position: relative;
-    margin: 0 auto;
-    background: linear-gradient(to bottom, #7ec8e3 0%, #bce3f5 62%, #e6f4fa 100%);
-    display: none;
-    touch-action: manipulation;
-}
-
-/* Adattamento automatico a schermo intero su smartphone in orizzontale */
-@media screen and (max-width: 950px) and (orientation: landscape) {
-    #gameArea {
-        width: 100vw;
-        max-width: 100vw;
-        height: 100dvh;
-        border: none;
-        box-shadow: none;
-        margin: 0;
+    function setDinoScale(scale) {
+        activeFrameW = 48 * scale;
+        activeFrameH = 60 * scale;
+        dino.style.width = `${activeFrameW}px`;
+        dino.style.height = `${activeFrameH}px`;
+        dino.style.backgroundSize = `${144 * scale}px ${360 * scale}px`;
     }
 
-    #leaderboard {
-        top: 6px;
-        right: 6px;
-        padding: 8px 12px;
-        font-size: 11px;
+    function setDinoSprite(col, row, yTrim = 0, xOffset = 0) {
+        dino.style.backgroundPosition = `-${col * activeFrameW + xOffset}px -${row * activeFrameH - yTrim}px`;
     }
 
-    #leaderboard h2 {
-        font-size: 12px;
+    function setDeadPose() {
+        dinoBottom = GROUND_Y - 4;
+        dino.style.bottom = `${dinoBottom}px`;
+        setDinoSprite(2, 5, 2);
     }
 
-    #startScreen h1 {
-        font-size: 1.6rem;
-        margin-bottom: 4px;
+    // --- 1. PRECARICAMENTO REALE ASSET + SPLASH SCREEN ARCADE ---
+    function initArcadeSplash() {
+        const assetsToPreload = [
+            'images/bar.jpeg',
+            'images/enzo.png',
+            'images/doc1.png',
+            'images/lescottine.png',
+            'images/pegaso2.png',
+            'images/cactus-sprite.png'
+        ];
+
+        let loadedCount = 0;
+        let assetsReady = false;
+        const total = assetsToPreload.length;
+
+        function finishLoading() {
+            if (assetsReady) return;
+            assetsReady = true;
+            arcadeLoaderBar.style.width = "100%";
+            arcadeStatusText.textContent = "READY! (CAFFÈ PRONTO)";
+            arcadeEnterBtn.style.display = "inline-block";
+        }
+
+        assetsToPreload.forEach((src) => {
+            const img = new Image();
+            img.onload = img.onerror = () => {
+                loadedCount++;
+                const pct = Math.round((loadedCount / total) * 100);
+                arcadeLoaderBar.style.width = `${pct}%`;
+                arcadeStatusText.textContent = `LOADING ASSETS... ${pct}%`;
+                if (loadedCount >= total) {
+                    setTimeout(finishLoading, 250);
+                }
+            };
+            img.src = src;
+        });
+
+        setTimeout(finishLoading, 4000);
+
+        function enterMainMenu() {
+            if (!assetsReady) return;
+            arcadeSplash.style.display = 'none';
+            startScreen.style.display = 'flex';
+            leaderboard.style.display = 'block';
+        }
+
+        arcadeEnterBtn.addEventListener('click', enterMainMenu);
+
+        splashHighScoreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            updateLeaderboard();
+            splashScoreModal.style.display = 'flex';
+        });
+
+        closeSplashScoreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            splashScoreModal.style.display = 'none';
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (arcadeSplash.style.display !== 'none' && splashScoreModal.style.display === 'none' && (e.code === 'Enter' || e.code === 'Space')) {
+                e.preventDefault();
+                enterMainMenu();
+            }
+        });
     }
 
-    #orientationMessage {
-        display: none;
+    // --- 2. CONTO ALLA ROVESCIA ---
+    function isChallengeExpired() {
+        return Date.now() >= new Date(DEADLINE_DATE).getTime();
     }
-}
 
-/* CONGELA TUTTE LE ANIMAZIONI CSS QUANDO SI PERDE UNA VITA O AL GAME OVER */
-#gameArea.paused * {
-    animation-play-state: paused !important;
-}
+    function startCountdown() {
+        const targetTime = new Date(DEADLINE_DATE).getTime();
 
-/* --- HUD ARCADE (CUORI PIXEL-ART + PUNTI 8-BIT) --- */
-#scoreArea {
-    position: absolute;
-    top: 12px;
-    left: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    padding: 0 18px;
-    z-index: 15;
-    pointer-events: none;
-}
+        function updateTimer() {
+            const now = Date.now();
+            const diff = targetTime - now;
 
-#livesContainer {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
+            if (diff <= 0) {
+                countdownTimerEl.textContent = "SFIDA TERMINATA!";
+                countdownTimerEl.style.color = "#ff5252";
+                return;
+            }
 
-.pixel-heart {
-    width: 26px;
-    height: 24px;
-    display: block;
-    shape-rendering: crispEdges;
-    filter: drop-shadow(2px 2px 0px #090d16);
-}
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const minutes = Math.floor((diff / 1000 / 60) % 60);
+            const seconds = Math.floor((diff / 1000) % 60);
 
-#score {
-    font-family: 'Press Start 2P', 'Courier New', monospace;
-    font-size: clamp(0.85rem, 2.2vw, 1.1rem);
-    color: #ffea00;
-    letter-spacing: 1px;
-    text-shadow:
-        2px 2px 0px #090d16,
-        -1px -1px 0px #090d16,
-        1px -1px 0px #090d16,
-        -1px 1px 0px #090d16,
-        0px 3px 0px #b71c1c;
-}
+            countdownTimerEl.textContent = `${days}g ${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+        }
 
-/* --- SCENA INTRODUTTIVA: BAR CON ENZO --- */
-#barIntroScene {
-    position: absolute;
-    inset: 0;
-    background-image: url('images/bar.jpeg');
-    background-size: 100% 100%;
-    background-position: center bottom;
-    z-index: 12;
-}
+        updateTimer();
+        setInterval(updateTimer, 1000);
+    }
 
-/* Enzo ingrandito dietro il bancone a sinistra */
-#enzoSprite {
-    position: absolute;
-    bottom: 25%;
-    left: 18%;
-    width: 154px;
-    height: 154px;
-    background-image: url('images/enzo.png');
-    background-size: 400% 200%;
-    background-position: 0% 0%;
-    background-repeat: no-repeat;
-    clip-path: inset(0 0 28% 0);
-    z-index: 13;
-}
+    // --- 3. SEQUENZA INTRODUTTIVA AL BAR CON ENZO ---
+    function setEnzoFrame(col, row) {
+        const xPct = (col / 3) * 100;
+        const yPct = row * 100;
+        enzoSprite.style.backgroundPosition = `${xPct}% ${yPct}%`;
+    }
 
-#barDialogue {
-    position: absolute;
-    top: 48px;
-    left: 28%;
-    background: rgba(13, 19, 32, 0.94);
-    color: #ffea00;
-    border: 2px solid #00e5ff;
-    border-radius: 12px;
-    padding: 8px 16px;
-    font-size: 0.95rem;
-    font-weight: bold;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-    z-index: 14;
-}
+    function clearIntroSequence() {
+        introActive = false;
+        introTimers.forEach(id => clearTimeout(id));
+        introTimers = [];
+        if (introRunFrameId) {
+            cancelAnimationFrame(introRunFrameId);
+            introRunFrameId = null;
+        }
+        barIntroScene.style.display = 'none';
+        wallTransition.classList.remove('wipe-active');
+        wallTransition.style.animationDuration = '';
+    }
 
-/* --- TRANSIZIONE A MURO TRA BAR E ESTERNO --- */
-#wallTransition {
-    position: absolute;
-    top: 0;
-    left: 100%;
-    width: 100%;
-    height: 100%;
-    background: repeating-linear-gradient(
-        90deg,
-        #37474f 0px,
-        #37474f 38px,
-        #263238 38px,
-        #263238 42px
-    );
-    border-left: 10px solid #00e5ff;
-    border-right: 10px solid #00e5ff;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 20;
-    pointer-events: none;
-}
+    function launchExternalRun() {
+        clearIntroSequence();
 
-.wall-door-badge {
-    background: #0d1320;
-    color: #ffea00;
-    padding: 12px 24px;
-    border-radius: 8px;
-    border: 3px solid #00e5ff;
-    font-family: 'Press Start 2P', 'Courier New', monospace;
-    font-size: 0.95rem;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-}
+        setDinoScale(1);
+        dino.style.left = '10%';
+        dinoBottom = GROUND_Y;
+        dino.style.bottom = `${GROUND_Y}px`;
+        dino.style.transform = 'scaleX(-1)';
+        setDinoSprite(0, 2);
 
-#wallTransition.wipe-active {
-    animation: wallWipeAcross 1.35s ease-in-out forwards;
-}
+        jumpButton.style.display = 'block';
+        gameActive = true;
+        gameStartTime = Date.now();
+        lastFrameTime = 0;
+        nextSpawnTimer = 1.1;
 
-@keyframes wallWipeAcross {
-    0%   { left: 100%; }
-    42%  { left: 0%; }
-    58%  { left: 0%; }
-    100% { left: -105%; }
-}
+        scheduleHelicopter();
+        animationFrameId = requestAnimationFrame(gameLoop);
+    }
 
-/* --- 1. NUVOLE LENTE IN SECONDO PIANO --- */
-#cloudsLayer {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 150px;
-    pointer-events: none;
-    z-index: 1;
-}
+    function playBarIntro() {
+        introActive = true;
+        gameActive = false;
+        hasPlayedIntro = true;
+        jumpButton.style.display = 'none';
+        barIntroScene.style.display = 'block';
+        wallTransition.classList.remove('wipe-active');
 
-.bg-cloud {
-    position: absolute;
-    background: rgba(255, 255, 255, 0.85);
-    border-radius: 50px;
-    left: 105%;
-}
+        const areaH = gameArea.clientHeight || 320;
+        const enzoSize = Math.round(areaH * 0.48);
 
-.bg-cloud::before,
-.bg-cloud::after {
-    content: "";
-    position: absolute;
-    background: rgba(255, 255, 255, 0.85);
-    border-radius: 50%;
-}
+        // Enzo dietro al piano di marmo del bancone
+        enzoSprite.style.bottom = `${Math.round(areaH * 0.25)}px`;
+        enzoSprite.style.left = '18%';
+        enzoSprite.style.width = `${enzoSize}px`;
+        enzoSprite.style.height = `${enzoSize}px`;
 
-.cloud-1 {
-    top: 24px;
-    width: 86px;
-    height: 26px;
-    animation: driftClouds 28s linear infinite;
-}
-.cloud-1::before { width: 38px; height: 38px; top: -18px; left: 14px; }
-.cloud-1::after  { width: 28px; height: 28px; top: -11px; left: 42px; }
+        // Dottore scala 2.2x davanti al bancone sul bollino giallo
+        setDinoScale(2.2);
+        const baseDoctorY = Math.round(areaH * 0.11);
+        dino.style.left = '33%';
+        dino.style.bottom = `${baseDoctorY}px`;
+        dino.style.transform = 'scaleX(1)';
+        setDinoSprite(1, 1);
 
-.cloud-2 {
-    top: 62px;
-    width: 68px;
-    height: 22px;
-    opacity: 0.75;
-    animation: driftClouds 36s linear infinite;
-    animation-delay: -12s;
-}
-.cloud-2::before { width: 30px; height: 30px; top: -14px; left: 10px; }
-.cloud-2::after  { width: 22px; height: 22px; top: -9px; left: 32px; }
+        // 1. (0.0s -> 2.4s) Dottore ordina il caffè (Enzo a mani vuote su 0,0)
+        setEnzoFrame(0, 0);
+        barDialogue.textContent = '🧑‍⚕️ Dottore: "Ciao Enzo, un caffè grazie."';
 
-.cloud-3 {
-    top: 38px;
-    width: 78px;
-    height: 24px;
-    opacity: 0.8;
-    animation: driftClouds 32s linear infinite;
-    animation-delay: -23s;
-}
-.cloud-3::before { width: 34px; height: 34px; top: -16px; left: 12px; }
-.cloud-3::after  { width: 25px; height: 25px; top: -10px; left: 38px; }
+        // 2. (2.4s -> 4.8s) Il dottore si gira verso Enzo ed Enzo porge la tazzina (2,0)
+        introTimers.push(setTimeout(() => {
+            setDinoSprite(1, 0);
+            setEnzoFrame(2, 0);
+            barDialogue.textContent = '☕ Enzo: "Ecco il caffè!"';
+        }, 2400));
 
-@keyframes driftClouds {
-    from { left: 105%; }
-    to   { left: -120px; }
-}
+        // 3. (4.8s -> 7.2s) Il dottore prende il caffè: Enzo torna su (0,0) SENZA tazzina in mano!
+        introTimers.push(setTimeout(() => {
+            setEnzoFrame(0, 0);
+            setDinoSprite(0, 5);
+            dino.style.bottom = `${baseDoctorY + 5}px`;
+            barDialogue.textContent = '☕ *Slurp!* Dottore: "Ciao Enzo, grazie!"';
+        }, 4800));
 
-/* --- 2. CIELO E PEGASO 2 IN VOLO --- */
-#sky {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 140px;
-    pointer-events: none;
-    z-index: 3;
-}
+        introTimers.push(setTimeout(() => {
+            dino.style.bottom = `${baseDoctorY}px`;
+            setDinoSprite(1, 0);
+        }, 6200));
 
-.helicopter {
-    position: absolute;
-    top: 18px;
-    width: 145px;
-    height: 54px;
-    background-image: url('images/pegaso2.png');
-    background-size: 200% 200%;
-    background-repeat: no-repeat;
-    pointer-events: none;
-    z-index: 3;
-}
+        // 4. (7.2s -> 9.6s) Enzo saluta senza caffè augurando buona fuga dalle Scotte
+        introTimers.push(setTimeout(() => {
+            setDinoSprite(0, 5);
+            setEnzoFrame(0, 0);
+            barDialogue.textContent = '👋 Enzo: "Ciao, buona fuga dalle Scotte!"';
+        }, 7200));
 
-.helicopter.dir-right {
-    left: -165px;
-    animation: flyHeliRight 6.5s linear forwards, rotorRight 0.14s steps(1) infinite;
-}
+        // 5. (9.6s) Il dottore si gira verso destra ed esce di corsa
+        introTimers.push(setTimeout(() => {
+            dino.style.transform = 'scaleX(-1)';
+            let runX = 33;
+            let stepTimer = 0;
+            let stepIdx = 0;
+            let wallTriggered = false;
+            let prevT = performance.now();
 
-.helicopter.dir-left {
-    left: 105%;
-    animation: flyHeliLeft 6.5s linear forwards, rotorLeft 0.14s steps(1) infinite;
-}
+            function runOutOfBar(now) {
+                if (!introActive) return;
+                const dt = Math.min((now - prevT) / 1000, 0.05);
+                prevT = now;
 
-@keyframes rotorRight {
-    0%, 49% { background-position: 0% 0%; }
-    50%, 100% { background-position: 100% 0%; }
-}
+                runX += 20 * dt;
+                dino.style.left = `${runX}%`;
 
-@keyframes rotorLeft {
-    0%, 49% { background-position: 0% 100%; }
-    50%, 100% { background-position: 100% 100%; }
-}
+                stepTimer += dt;
+                if (stepTimer >= 0.11) {
+                    stepTimer = 0;
+                    stepIdx = (stepIdx + 1) % runFrames.length;
+                    setDinoSprite(runFrames[stepIdx].col, runFrames[stepIdx].row);
+                }
 
-@keyframes flyHeliRight {
-    0%   { left: -165px; transform: translateY(0px); }
-    50%  { transform: translateY(5px); }
-    100% { left: 105%; transform: translateY(0px); }
-}
+                if (runX >= 64 && !wallTriggered) {
+                    wallTriggered = true;
+                    wallTransition.style.animationDuration = '1.35s';
+                    wallTransition.classList.add('wipe-active');
 
-@keyframes flyHeliLeft {
-    0%   { left: 105%; transform: translateY(0px); }
-    50%  { transform: translateY(5px); }
-    100% { left: -165px; transform: translateY(0px); }
-}
+                    introTimers.push(setTimeout(() => {
+                        if (introRunFrameId) {
+                            cancelAnimationFrame(introRunFrameId);
+                            introRunFrameId = null;
+                        }
+                        barIntroScene.style.display = 'none';
+                        setDinoScale(1);
+                        dino.style.left = '10%';
+                        dino.style.bottom = `${GROUND_Y}px`;
+                        setDinoSprite(0, 2);
+                    }, 675));
 
-/* --- 3. CONTESTO VISIVO + OSPEDALE LE SCOTTE INTERO SULLA COLLINA --- */
-#bgHillFar {
-    position: absolute;
-    bottom: 32px;
-    left: -5%;
-    width: 110%;
-    height: 115px;
-    background: linear-gradient(to bottom, #9ccc65 0%, #7cb342 100%);
-    border-radius: 55% 45% 0 0 / 38% 48% 0 0;
-    pointer-events: none;
-    z-index: 1;
-}
+                    introTimers.push(setTimeout(() => {
+                        launchExternalRun();
+                    }, 1350));
+                }
 
-#hospitalBg {
-    position: absolute;
-    bottom: 56px;
-    right: 4%;
-    width: 380px;
-    height: 142px;
-    background-image: url('images/lescottine.png');
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: bottom right;
-    opacity: 0.96;
-    pointer-events: none;
-    z-index: 3;
-}
+                if (!wallTriggered && runX < 105) {
+                    introRunFrameId = requestAnimationFrame(runOutOfBar);
+                } else if (wallTriggered && introRunFrameId) {
+                    introRunFrameId = requestAnimationFrame(runOutOfBar);
+                }
+            }
 
-#bgMeadow {
-    position: absolute;
-    bottom: 32px;
-    left: 0;
-    width: 100%;
-    height: 26px;
-    background: linear-gradient(to bottom, #7cb342 0%, #558b2f 100%);
-    border-top: 2px solid #9ccc65;
-    pointer-events: none;
-    z-index: 2;
-}
+            introRunFrameId = requestAnimationFrame(runOutOfBar);
+        }, 9600));
+    }
 
-/* --- 4. VIALE / MARCIAPIEDE IN PRIMO PIANO --- */
-#ground {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: 32px;
-    background: #8d8d8d;
-    border-top: 4px solid #dcdcdc;
-    z-index: 4;
-}
+    // --- FUNZIONI DI GIOCO ---
+    function updateScore(newScore) {
+        score = newScore;
+        shadowScore = score * 7 + 13;
+        scoreDisplay.textContent = `PUNTI: ${score}`;
+    }
 
-/* IL MEDICO (piedi appoggiati direttamente sul marciapiede a bottom: 24px) */
-#dino {
-    position: absolute;
-    bottom: 24px;
-    left: 10%;
-    width: 48px;
-    height: 60px;
-    background-image: url('images/doc1.png');
-    background-size: 144px 360px;
-    background-position: 0px -120px;
-    background-repeat: no-repeat;
-    transform: scaleX(-1);
-    image-rendering: pixelated;
-    z-index: 14;
-}
+    function verifyScoreIntegrity() {
+        return score * 7 + 13 === shadowScore;
+    }
 
-/* OSTACOLI SUL VIALE */
-.cactus {
-    position: absolute;
-    bottom: 24px;
-    z-index: 4;
-    background-image: url('images/cactus-sprite.png');
-    background-size: 576px 128px;
-}
+    function updateLivesDisplay() {
+        const safeLives = Math.max(0, Math.min(3, lives));
+        livesContainer.innerHTML =
+            FULL_HEART_SVG.repeat(safeLives) +
+            EMPTY_HEART_SVG.repeat(3 - safeLives);
+    }
 
-.cactus.small {
-    width: 64px;
-    height: 64px;
-    background-position: -192px 0;
-}
+    function jump(e) {
+        if (e) e.preventDefault();
+        if (!gameActive || introActive || isJumping) return;
 
-.cactus.large {
-    width: 64px;
-    height: 64px;
-    background-position: 0 0;
-}
+        isJumping = true;
+        velocityY = JUMP_FORCE;
+        setDinoSprite(1, 5, 2, -5);
+    }
 
-.cactus.wide {
-    width: 64px;
-    height: 64px;
-    background-position: -320px 0;
-}
+    gameArea.addEventListener('touchstart', (e) => {
+        if (e.target.tagName !== 'BUTTON') jump(e);
+    }, { passive: false });
 
-.cactus.ultrafast {
-    width: 64px;
-    height: 64px;
-    background-position: -256px 0;
-}
+    gameArea.addEventListener('mousedown', (e) => {
+        if (e.target.tagName !== 'BUTTON') jump(e);
+    });
 
-#jumpButton {
-    position: absolute;
-    z-index: 15;
-    bottom: 12px;
-    right: 12px;
-    padding: 16px 32px;
-    background-color: #007bff;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    display: none;
-    font-size: 1rem;
-    font-weight: bold;
-}
+    jumpButton.addEventListener('touchstart', jump, { passive: false });
+    jumpButton.addEventListener('click', jump);
 
-#gameOverScreen {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    text-align: center;
-    z-index: 25;
-    background: rgba(9, 13, 22, 0.94);
-    border: 2px solid #00e5ff;
-    color: white;
-    padding: 20px 28px;
-    border-radius: 10px;
-    min-width: 260px;
-}
+    document.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+            return;
+        }
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+            jump(e);
+        }
+    });
 
-#gameOverImage {
-    width: 200px;
-    margin: 20px 0;
-}
+    function enterFullscreen() {
+        const elem = document.documentElement;
+        if (elem.requestFullscreen) elem.requestFullscreen().catch(() => {});
+        else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
+    }
+    fullscreenButton.addEventListener('click', enterFullscreen);
 
-#restartGame {
-    background-color: #00c853;
-    color: #06090f;
-    border: none;
-    padding: 10px 22px;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-    border-radius: 5px;
-    margin-top: 10px;
-}
+    // --- ELICOTTERO PEGASO 2 NEL CIELO ---
+    function pauseHelicopterTimer() {
+        if (heliTimeoutId) {
+            clearTimeout(heliTimeoutId);
+            heliTimeoutId = null;
+        }
+    }
 
-#restartGame:hover {
-    background-color: #00e676;
-}
+    function clearHelicopters() {
+        pauseHelicopterTimer();
+        document.querySelectorAll('.helicopter').forEach(el => el.remove());
+        isHeliInSky = false;
+    }
 
-.popup {
-    display: none;
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background-color: #0d1320;
-    border: 2px solid #00e5ff;
-    color: #fff;
-    padding: 20px 26px;
-    border-radius: 10px;
-    box-shadow: 0px 0px 16px rgba(0, 229, 255, 0.35);
-    z-index: 1000;
-    text-align: center;
-}
+    function spawnHelicopter() {
+        if (!gameActive || isHeliInSky || !sky) return;
 
-.popup button {
-    margin-top: 12px;
-    padding: 8px 18px;
-    background-color: #00b0ff;
-    color: #06090f;
-    font-weight: bold;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
+        isHeliInSky = true;
+        const heli = document.createElement('div');
+        heli.classList.add('helicopter');
+
+        const goRight = Math.random() < 0.5;
+        heli.classList.add(goRight ? 'dir-right' : 'dir-left');
+
+        sky.appendChild(heli);
+
+        heli.addEventListener('animationend', (e) => {
+            if (e.animationName === 'flyHeliRight' || e.animationName === 'flyHeliLeft') {
+                heli.remove();
+                isHeliInSky = false;
+                scheduleHelicopter();
+            }
+        });
+    }
+
+    function scheduleHelicopter() {
+        if (!gameActive || isHeliInSky) return;
+        pauseHelicopterTimer();
+
+        const delay = Math.random() * 7000 + 4000;
+        heliTimeoutId = setTimeout(() => {
+            spawnHelicopter();
+        }, delay);
+    }
+
+    // --- OSTACOLI ---
+    function spawnObstacle() {
+        const el = document.createElement('div');
+        el.classList.add('cactus');
+        cactusCount++;
+
+        let type = 'small';
+        if (cactusCount > 5) {
+            const r = Math.random();
+            if (consecutiveJumps >= 10 && Math.random() < 0.12) {
+                type = 'ultrafast';
+            } else if (r < 0.5) {
+                type = 'small';
+            } else if (r < 0.8) {
+                type = 'large';
+            } else {
+                type = 'wide';
+            }
+        }
+
+        el.classList.add(type);
+        const startX = gameArea.clientWidth + 20;
+        el.style.left = `${startX}px`;
+        gameArea.appendChild(el);
+
+        const difficultyBonus = Math.min(score * 3.5, 180);
+        let speed = 340 + difficultyBonus;
+        if (type === 'ultrafast') speed *= 1.45;
+        else if (Math.random() < 0.25) speed *= 1.2;
+
+        obstacles.push({ el, x: startX, speed });
+    }
+
+    function clearObstacles() {
+        obstacles.forEach(obs => obs.el.remove());
+        obstacles = [];
+    }
+
+    function checkCollision(obsEl) {
+        const dRect = dino.getBoundingClientRect();
+        const oRect = obsEl.getBoundingClientRect();
+        const padX = 11;
+        const padY = 8;
+
+        return !(
+            dRect.right - padX < oRect.left + padX ||
+            dRect.left + padX > oRect.right - padX ||
+            dRect.bottom - padY < oRect.top + padY ||
+            dRect.top + padY > oRect.bottom - padY
+        );
+    }
+
+    function gameLoop(timestamp) {
+        if (!gameActive) return;
+
+        if (!lastFrameTime) lastFrameTime = timestamp;
+        const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = timestamp;
+
+        if (isJumping) {
+            dinoBottom += velocityY * (dt * 60);
+            velocityY += GRAVITY * (dt * 60);
+
+            if (dinoBottom <= GROUND_Y) {
+                dinoBottom = GROUND_Y;
+                velocityY = 0;
+                isJumping = false;
+            }
+            dino.style.bottom = `${dinoBottom}px`;
+        } else {
+            spriteAnimTimer += dt;
+            if (spriteAnimTimer >= 0.1) {
+                spriteAnimTimer = 0;
+                currentFrameIndex = (currentFrameIndex + 1) % runFrames.length;
+                const f = runFrames[currentFrameIndex];
+                setDinoSprite(f.col, f.row);
+            }
+        }
+
+        nextSpawnTimer -= dt;
+        if (nextSpawnTimer <= 0) {
+            spawnObstacle();
+            const minGap = Math.max(0.85, 1.3 - score * 0.005);
+            nextSpawnTimer = minGap + Math.random() * 0.9;
+        }
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            const obs = obstacles[i];
+            obs.x -= obs.speed * dt;
+            obs.el.style.left = `${obs.x}px`;
+
+            if (checkCollision(obs.el)) {
+                handleLifeLost();
+                return;
+            }
+
+            if (obs.x < -100) {
+                obs.el.remove();
+                obstacles.splice(i, 1);
+                updateScore(score + 1);
+                consecutiveJumps++;
+            }
+        }
+
+        animationFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function handleLifeLost() {
+        lives--;
+        consecutiveJumps = 0;
+        updateLivesDisplay();
+        gameActive = false;
+
+        cancelAnimationFrame(animationFrameId);
+        pauseHelicopterTimer();
+        gameArea.classList.add('paused');
+        setDeadPose();
+
+        if (lives > 0) {
+            document.getElementById('remainingLives').textContent = lives;
+            document.getElementById('lifeLostMessage').style.display = 'block';
+        } else {
+            const totalDuration = Date.now() - gameStartTime;
+            saveScore(score, totalDuration);
+            showGameOverScreen();
+        }
+    }
+
+    document.getElementById("closePopup").addEventListener("click", () => {
+        document.getElementById("lifeLostMessage").style.display = "none";
+        clearObstacles();
+        setDinoScale(1);
+        dinoBottom = GROUND_Y;
+        dino.style.bottom = `${GROUND_Y}px`;
+        setDinoSprite(0, 2);
+        isJumping = false;
+        gameArea.classList.remove('paused');
+
+        gameActive = true;
+        lastFrameTime = 0;
+        nextSpawnTimer = 1.0;
+        if (!isHeliInSky) scheduleHelicopter();
+        animationFrameId = requestAnimationFrame(gameLoop);
+    });
+
+    function showGameOverScreen() {
+        const gameOverText = document.getElementById('gameOverText');
+        const gameOverReason = document.getElementById('gameOverReason');
+        const gameOverImage = document.getElementById('gameOverImage');
+        const restartButton = document.getElementById('restartGame');
+
+        document.getElementById('gameOverScreen').style.display = 'block';
+        gameOverText.textContent = `Game Over! Punteggio: ${score}`;
+        gameOverReason.textContent = isChallengeExpired() ? "Tempo scaduto: punteggio non valido per la classifica." : "";
+        gameOverImage.style.display = 'none';
+        restartButton.style.display = 'block';
+    }
+
+    function startGame() {
+        if (gameActive || introActive) return;
+
+        lives = 3;
+        cactusCount = 0;
+        consecutiveJumps = 0;
+        dinoBottom = GROUND_Y;
+        velocityY = 0;
+        isJumping = false;
+        lastFrameTime = 0;
+        nextSpawnTimer = 1.2;
+
+        updateLivesDisplay();
+        updateScore(0);
+        clearObstacles();
+        clearHelicopters();
+        clearIntroSequence();
+        gameArea.classList.remove('paused');
+
+        startScreen.style.display = 'none';
+        leaderboard.style.display = 'none';
+        document.getElementById('gameOverScreen').style.display = 'none';
+        gameArea.style.display = 'block';
+
+        if (!hasPlayedIntro) {
+            playBarIntro();
+        } else {
+            launchExternalRun();
+        }
+    }
+
+    function resetGame() {
+        gameActive = false;
+        cancelAnimationFrame(animationFrameId);
+        clearObstacles();
+        clearHelicopters();
+        clearIntroSequence();
+        gameArea.classList.remove('paused');
+
+        document.getElementById('gameOverScreen').style.display = 'none';
+        gameArea.style.display = 'none';
+        jumpButton.style.display = 'none';
+        startScreen.style.display = 'flex';
+        leaderboard.style.display = 'block';
+        updateLeaderboard();
+    }
+
+    document.getElementById('restartGame').addEventListener('click', resetGame);
+
+    // --- NORMALIZZAZIONE NOME E COGNOME (Title Case, zero doppioni su Firebase) ---
+    function formatFullName(raw) {
+        const cleaned = raw
+            .replace(/[.#$\[\]\/0-9_!?"@%^&*()+=<>~`\\|;:]/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        if (!cleaned) return "";
+
+        return cleaned
+            .split(" ")
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+            .join(" ")
+            .slice(0, 28);
+    }
+
+    function isValidFullName(formatted) {
+        const parts = formatted.split(" ").filter(p => p.length >= 2);
+        return parts.length >= 2;
+    }
+
+    function updateLeaderboard() {
+        const top5Query = query(ref(db, "leaderboard_medicina"), orderByChild("score"), limitToLast(5));
+
+        get(top5Query).then((snapshot) => {
+            let html = "<h2>🏆 Top 5 MedSi27 🏆</h2>";
+            if (snapshot.exists()) {
+                const entries = [];
+                snapshot.forEach((child) => {
+                    const val = child.val();
+                    const sc = typeof val === "object" ? val.score : val;
+                    entries.push({ name: child.key, score: sc });
+                });
+                entries.sort((a, b) => b.score - a.score);
+
+                const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+                entries.forEach((entry, i) => {
+                    html += `<p>${medals[i]} ${entry.name} - <strong>${entry.score}</strong> pt</p>`;
+                });
+            } else {
+                html += "<p>Nessun punteggio</p>";
+            }
+            leaderboard.innerHTML = html;
+            if (splashLeaderboardBody) splashLeaderboardBody.innerHTML = html;
+        }).catch((error) => {
+            console.error("Errore Firebase Leaderboard:", error);
+            const errHtml = "<p>Classifica non disponibile</p>";
+            leaderboard.innerHTML = errHtml;
+            if (splashLeaderboardBody) splashLeaderboardBody.innerHTML = errHtml;
+        });
+    }
+
+    function saveScore(finalScore, durationMs) {
+        if (!playerName || finalScore <= 0) return;
+        if (isChallengeExpired()) return;
+        if (!verifyScoreIntegrity()) return;
+
+        const playerRef = ref(db, "leaderboard_medicina/" + playerName);
+        get(playerRef).then((snapshot) => {
+            const oldBest = snapshot.exists()
+                ? (typeof snapshot.val() === "object" ? snapshot.val().score : snapshot.val())
+                : 0;
+
+            if (finalScore > oldBest) {
+                set(playerRef, {
+                    score: finalScore,
+                    duration: Math.round(durationMs)
+                }).then(() => updateLeaderboard())
+                  .catch((err) => console.error("Errore salvataggio punteggio:", err));
+            }
+        }).catch((err) => console.error("Errore lettura record:", err));
+    }
+
+    startButton.addEventListener("click", () => {
+        const formatted = formatFullName(playerNameInput.value);
+        if (!isValidFullName(formatted)) {
+            alert("Inserisci sia Nome che Cognome validi (es. Mario Rossi)!");
+            playerNameInput.focus();
+            return;
+        }
+        playerNameInput.value = formatted;
+        playerName = formatted;
+        startGame();
+    });
+
+    // Avvio inizializzazioni
+    updateLivesDisplay();
+    initArcadeSplash();
+    startCountdown();
+    updateLeaderboard();
+})();
