@@ -50,12 +50,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const barIntroScene = document.getElementById('barIntroScene');
     const enzoSprite = document.getElementById('enzoSprite');
     const barDialogue = document.getElementById('barDialogue');
-    const skipIntroBtn = document.getElementById('skipIntroBtn');
     const wallTransition = document.getElementById('wallTransition');
 
     // Stato del gioco
     let gameActive = false;
     let introActive = false;
+    let hasPlayedIntro = false; // L'intro con Enzo viene eseguita una sola volta alla prima partita!
     let introTimers = [];
     let introRunFrameId = null;
 
@@ -85,9 +85,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let heliTimeoutId = null;
     let isHeliInSky = false;
 
-    // Animazione sprite medico (scalata all'80%: 48x60px)
-    const FRAME_W = 48;
-    const FRAME_H = 60;
+    // Dimensioni sprite medico (48x60 fuori, 72x90 nel bar)
+    let activeFrameW = 48;
+    let activeFrameH = 60;
     const runFrames = [
         { col: 0, row: 2 },
         { col: 1, row: 2 },
@@ -97,8 +97,16 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let currentFrameIndex = 0;
     let spriteAnimTimer = 0;
 
+    function setDinoScale(scale) {
+        activeFrameW = 48 * scale;
+        activeFrameH = 60 * scale;
+        dino.style.width = `${activeFrameW}px`;
+        dino.style.height = `${activeFrameH}px`;
+        dino.style.backgroundSize = `${144 * scale}px ${360 * scale}px`;
+    }
+
     function setDinoSprite(col, row, yTrim = 0, xOffset = 0) {
-        dino.style.backgroundPosition = `-${col * FRAME_W + xOffset}px -${row * FRAME_H - yTrim}px`;
+        dino.style.backgroundPosition = `-${col * activeFrameW + xOffset}px -${row * activeFrameH - yTrim}px`;
     }
 
     function setDeadPose() {
@@ -155,7 +163,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         arcadeEnterBtn.addEventListener('click', enterMainMenu);
 
-        // Bottone HIGH SCORE cliccabile nello Splash Screen
         splashHighScoreBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             updateLeaderboard();
@@ -227,12 +234,15 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     function launchExternalRun() {
         clearIntroSequence();
 
+        // Ripristina scala normale 1x (48x60px) sul viale esterno
+        setDinoScale(1);
         dino.style.left = '10%';
         dinoBottom = GROUND_Y;
         dino.style.bottom = `${GROUND_Y}px`;
         dino.style.transform = 'scaleX(-1)';
         setDinoSprite(0, 2);
 
+        jumpButton.style.display = 'block';
         gameActive = true;
         gameStartTime = Date.now();
         lastFrameTime = 0;
@@ -245,57 +255,62 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     function playBarIntro() {
         introActive = true;
         gameActive = false;
+        hasPlayedIntro = true;
+        jumpButton.style.display = 'none';
         barIntroScene.style.display = 'block';
         wallTransition.classList.remove('wipe-active');
 
         const areaH = gameArea.clientHeight || 320;
+        const enzoSize = Math.round(areaH * 0.36); // ~115px su desktop, proporzionato su mobile
+
+        // Enzo posizionato più in alto sopra il piano del bancone a sinistra
+        enzoSprite.style.bottom = `${Math.round(areaH * 0.42)}px`;
+        enzoSprite.style.left = '17%';
+        enzoSprite.style.width = `${enzoSize}px`;
+        enzoSprite.style.height = `${enzoSize}px`;
+
+        // Dottore ingrandito (scala 1.5x = 72x90px) e alzato davanti al bancone
+        setDinoScale(1.5);
         const baseDoctorY = Math.round(areaH * 0.14);
-
-        // Posizionamento proporzionato di Enzo dietro al bancone
-        enzoSprite.style.bottom = `${Math.round(areaH * 0.28)}px`;
-        enzoSprite.style.left = '16%';
-        enzoSprite.style.width = '76px';
-        enzoSprite.style.height = '76px';
-
-        // 1. (0.0s) Il dottore è al bancone rivolto verso di noi, poi si gira di schiena verso Enzo
-        dino.style.left = '29%';
+        dino.style.left = '33%';
         dino.style.bottom = `${baseDoctorY}px`;
         dino.style.transform = 'scaleX(1)';
         setDinoSprite(1, 1); // Rivolto verso di noi
 
+        // 1. (0.0s) Enzo prepara il caffè
         setEnzoFrame(0, 0);
         barDialogue.textContent = '☕ Enzo: "Ecco il tuo caffè!"';
 
-        // 2. (0.7s) Il dottore si gira di schiena verso Enzo e Enzo porge la tazzina
+        // 2. (0.8s) Il dottore si gira di schiena verso Enzo e Enzo porge la tazzina
         introTimers.push(setTimeout(() => {
-            setDinoSprite(1, 0); // Di schiena verso Enzo
-            setEnzoFrame(2, 0); // Enzo porge la tazzina
-        }, 700));
+            setDinoSprite(1, 0);
+            setEnzoFrame(2, 0);
+        }, 800));
 
-        // 3. (1.5s) Animazione Slurp! Il dottore solleva il braccio per bere il caffè
+        // 3. (1.6s) Animazione Slurp!
         introTimers.push(setTimeout(() => {
-            setEnzoFrame(1, 1); // Enzo allunga la tazzina al bancone
+            setEnzoFrame(1, 1);
             barDialogue.textContent = '☕ *Slurp!* Che carica!';
-            setDinoSprite(0, 5); // Braccio alzato mentre beve
-            dino.style.bottom = `${baseDoctorY + 3}px`;
-        }, 1500));
+            setDinoSprite(0, 5);
+            dino.style.bottom = `${baseDoctorY + 4}px`;
+        }, 1600));
 
         introTimers.push(setTimeout(() => {
             dino.style.bottom = `${baseDoctorY}px`;
             setDinoSprite(1, 0);
-        }, 2200));
+        }, 2350));
 
-        // 4. (2.6s) Salutiamo Enzo e Enzo ci risaluta agitando la mano!
+        // 4. (2.7s) Salutiamo Enzo ed Enzo risaluta
         introTimers.push(setTimeout(() => {
-            setDinoSprite(0, 5); // Dottore saluta Enzo con la mano alzata
-            setEnzoFrame(3, 1); // Frame 08: Enzo risaluta con la mano alzata e la tazzina!
+            setDinoSprite(0, 5);
+            setEnzoFrame(3, 1);
             barDialogue.textContent = '👋 Enzo: "Ciao, corri fuori dalle Scotte!"';
-        }, 2600));
+        }, 2700));
 
-        // 5. (3.7s) Il dottore si gira verso destra e parte di corsa (più lenta e ben visibile!)
+        // 5. (3.8s) Il dottore si gira verso destra ed esce di corsa
         introTimers.push(setTimeout(() => {
             dino.style.transform = 'scaleX(-1)';
-            let runX = 29;
+            let runX = 33;
             let stepTimer = 0;
             let stepIdx = 0;
             let wallTriggered = false;
@@ -306,7 +321,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 const dt = Math.min((now - prevT) / 1000, 0.05);
                 prevT = now;
 
-                // Velocità rallentata per rendere ben visibile l'uscita dal bar
                 runX += 20 * dt;
                 dino.style.left = `${runX}%`;
 
@@ -323,11 +337,17 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                     wallTransition.style.animationDuration = '1.35s';
                     wallTransition.classList.add('wipe-active');
 
-                    // A metà transizione (675ms) passa allo scenario esterno delle Scotte
+                    // A metà transizione (675ms): ferma la corsa nel bar e prepara il viale esterno!
                     introTimers.push(setTimeout(() => {
+                        if (introRunFrameId) {
+                            cancelAnimationFrame(introRunFrameId);
+                            introRunFrameId = null;
+                        }
                         barIntroScene.style.display = 'none';
+                        setDinoScale(1);
                         dino.style.left = '10%';
                         dino.style.bottom = `${GROUND_Y}px`;
+                        setDinoSprite(0, 2);
                     }, 675));
 
                     introTimers.push(setTimeout(() => {
@@ -335,19 +355,17 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                     }, 1350));
                 }
 
-                if (runX < 105) {
+                if (!wallTriggered && runX < 105) {
+                    introRunFrameId = requestAnimationFrame(runOutOfBar);
+                } else if (wallTriggered && introRunFrameId) {
+                    // Continua a correre solo finché il muro non copre lo schermo
                     introRunFrameId = requestAnimationFrame(runOutOfBar);
                 }
             }
 
             introRunFrameId = requestAnimationFrame(runOutOfBar);
-        }, 3700));
+        }, 3800));
     }
-
-    skipIntroBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        launchExternalRun();
-    });
 
     // --- FUNZIONI DI GIOCO ---
     function updateScore(newScore) {
@@ -573,6 +591,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     document.getElementById("closePopup").addEventListener("click", () => {
         document.getElementById("lifeLostMessage").style.display = "none";
         clearObstacles();
+        setDinoScale(1);
         dinoBottom = GROUND_Y;
         dino.style.bottom = `${GROUND_Y}px`;
         setDinoSprite(0, 2);
@@ -622,9 +641,13 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         leaderboard.style.display = 'none';
         document.getElementById('gameOverScreen').style.display = 'none';
         gameArea.style.display = 'block';
-        jumpButton.style.display = 'block';
 
-        playBarIntro();
+        // Esegue l'intro al bar con Enzo solo la prima volta; al "Rigioca" parte subito!
+        if (!hasPlayedIntro) {
+            playBarIntro();
+        } else {
+            launchExternalRun();
+        }
     }
 
     function resetGame() {
@@ -645,7 +668,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     document.getElementById('restartGame').addEventListener('click', resetGame);
 
-    // --- FIREBASE CLASSIFICA TOP 5 (Aggiorna sia il menu che il modale Start) ---
+    // --- FIREBASE CLASSIFICA TOP 5 ---
     function sanitizeName(name) {
         return name.replace(/[.#$\[\]\/]/g, "").trim().slice(0, 15);
     }
