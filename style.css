@@ -679,154 +679,299 @@ body {
     100% { left: -165px; transform: translateY(0px); }
 }
 
-/* --- 3. COLLINA SENESE SU DUE LIVELLI DI PROFONDITÀ + LE SCOTTE --- */
+/* --- 3. COLLINA SENESE MULTI-LIVELLO + CASETTE VARIEGATE + VEGETAZIONE ORGANICA --- */
 #bgHillFar {
     position: absolute;
     bottom: 32px;
     left: -5%;
     width: 110%;
-    height: 128px;
+    height: 132px;
     background: linear-gradient(to bottom, #9ccc65 0%, #7cb342 100%);
     border-radius: 55% 45% 0 0 / 38% 48% 0 0;
     pointer-events: none;
     z-index: 1;
 }
 
-/* Piano lontano sul crinale della collina */
-#hillFarScenery {
+.hill-layer {
     position: absolute;
     bottom: 56px;
     left: 0;
     width: 100%;
-    height: 130px;
+    height: 140px;
     pointer-events: none;
+}
+
+.layer-distant {
     z-index: 1;
-    opacity: 0.78;
-    filter: saturate(0.85);
+    opacity: 0.72;
+    filter: saturate(0.75) brightness(1.03);
 }
 
-/* Piano intermedio alla base della collina */
-#hillScenery {
-    position: absolute;
-    bottom: 56px;
-    left: 0;
-    width: 100%;
-    height: 120px;
-    pointer-events: none;
+.layer-midfar {
     z-index: 2;
+    opacity: 0.85;
+    filter: saturate(0.88);
 }
 
-/* Cipressi toscani */
-.scenery-cypress {
+.layer-midnear {
+    z-index: 2;
+    opacity: 0.94;
+}
+
+.layer-near {
+    z-index: 3;
+    opacity: 1;
+}
+
+/* CIPRESSI TOSCANI VARIATI */
+.cypress {
     position: absolute;
     bottom: 0;
-    width: 14px;
-    height: 52px;
-    background: linear-gradient(to right, #2e7d32 0%, #1b5e20 100%);
-    border-radius: 50% 50% 25% 25% / 75% 75% 15% 15%;
-    box-shadow: inset 2px 0 0 rgba(129, 199, 132, 0.35);
+    width: 13px;
+    height: 54px;
+    background: linear-gradient(to right, #388e3c 0%, #1b5e20 100%);
+    border-radius: 55% 45% 25% 25% / 78% 72% 15% 15%;
+    box-shadow: inset 2px 0 0 rgba(165, 214, 167, 0.35);
     transform-origin: bottom center;
 }
 
-.scenery-cypress::after {
+.cypress::after {
     content: "";
     position: absolute;
     bottom: -4px;
-    left: 5px;
+    left: 4px;
     width: 4px;
     height: 6px;
     background: #5d4037;
 }
 
-/* Alberi a chioma tonda */
-.scenery-tree {
+.cypress.c-thin {
+    width: 10px;
+    height: 48px;
+}
+
+.cypress.c-tall {
+    width: 14px;
+    height: 64px;
+}
+
+.cypress.c-wide {
+    width: 16px;
+    height: 52px;
+    border-radius: 48% 52% 30% 30% / 70% 70% 20% 20%;
+}
+
+/* ALBERI ORGANICI A CHIOMA MULTI-LOBO (NON GEOMETRICI) */
+.tree {
     position: absolute;
     bottom: 0;
-    width: 30px;
-    height: 36px;
+    width: 42px;
+    height: 42px;
     transform-origin: bottom center;
 }
 
-.scenery-tree::before {
+/* Tronco */
+.tree::before {
     content: "";
     position: absolute;
     bottom: 0;
-    left: 12px;
+    left: 18px;
     width: 6px;
-    height: 12px;
-    background: #6d4c41;
+    height: 15px;
+    background: linear-gradient(to right, #795548, #4e342e);
+    border-radius: 2px;
 }
 
-.scenery-tree::after {
+/* Chioma principale irregolare con più lobi tramite box-shadow */
+.tree::after {
     content: "";
     position: absolute;
-    bottom: 9px;
-    left: 2px;
-    width: 26px;
-    height: 24px;
-    background: radial-gradient(circle at 35% 35%, #66bb6a, #2e7d32);
-    border-radius: 50%;
+    bottom: 11px;
+    left: 10px;
+    width: 22px;
+    height: 20px;
+    border-radius: 55% 45% 50% 50%;
+    background: #43a047;
+    box-shadow:
+        -8px 4px 0 -1px #2e7d32,
+        8px 3px 0 -2px #66bb6a,
+        -3px -6px 0 -2px #558b2f,
+        5px -4px 0 -3px #81c784;
 }
 
-/* Casette senesi con tetto spiovente in cotto */
-.scenery-house {
+.tree.t-olive::after {
+    width: 24px;
+    height: 16px;
+    left: 9px;
+    bottom: 12px;
+    background: #689f38;
+    box-shadow:
+        -9px 3px 0 -1px #558b2f,
+        9px 2px 0 -1px #8bc34a,
+        -2px -5px 0 -2px #7cb342,
+        6px -4px 0 -3px #aed581;
+}
+
+.tree.t-oak::after {
+    width: 26px;
+    height: 22px;
+    left: 8px;
+    bottom: 11px;
+    background: #2e7d32;
+    box-shadow:
+        -9px 5px 0 0px #1b5e20,
+        9px 4px 0 -1px #388e3c,
+        -4px -7px 0 -1px #43a047,
+        5px -6px 0 -2px #66bb6a;
+}
+
+/* CESPUGLI NATURALI */
+.bush {
     position: absolute;
     bottom: 0;
-    width: 40px;
+    width: 22px;
+    height: 12px;
+    background: #388e3c;
+    border-radius: 50% 50% 25% 25%;
+    box-shadow:
+        -6px 2px 0 -1px #2e7d32,
+        7px 2px 0 -2px #558b2f,
+        1px -3px 0 -2px #66bb6a;
+    transform-origin: bottom center;
+}
+
+/* CASETTE SENESI DIVERSE TRA LORO */
+.house {
+    position: absolute;
+    bottom: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     transform-origin: bottom center;
 }
 
-.house-roof {
+.h-roof {
+    position: relative;
     width: 0;
     height: 0;
-    border-left: 23px solid transparent;
-    border-right: 23px solid transparent;
-    border-bottom: 14px solid #bf360c;
 }
 
-.house-body {
-    width: 36px;
-    height: 22px;
-    background: #ffe0b2;
-    border: 1px solid #d7ccc8;
+.chimney {
+    position: absolute;
+    top: 2px;
+    right: -12px;
+    width: 5px;
+    height: 8px;
+    background: #6d4c41;
+    border-top: 2px solid #d7ccc8;
+}
+
+.h-body {
+    border: 1px solid rgba(0, 0, 0, 0.14);
     display: flex;
     justify-content: space-around;
     align-items: center;
     padding: 0 4px;
 }
 
-.house-body span {
-    width: 6px;
-    height: 8px;
+.h-body span {
+    width: 5px;
+    height: 7px;
     background: #37474f;
     border-radius: 1px;
 }
 
-/* Palazzine residenziali sulla collina */
-.scenery-building {
+.h-door {
+    display: inline-block;
+    width: 6px;
+    height: 11px;
+    background: #5d4037;
+    align-self: flex-end;
+    border-radius: 2px 2px 0 0;
+}
+
+/* Variante casetta alta / stretta */
+.house.h-tall .h-roof {
+    border-left: 19px solid transparent;
+    border-right: 19px solid transparent;
+    border-bottom: 13px solid #bf360c;
+}
+.house.h-tall .h-body {
+    width: 32px;
+    height: 24px;
+}
+
+/* Variante casale largo */
+.house.h-wide .h-roof {
+    border-left: 27px solid transparent;
+    border-right: 25px solid transparent;
+    border-bottom: 13px solid #8d4925;
+}
+.house.h-wide .h-body {
+    width: 46px;
+    height: 20px;
+}
+
+/* Colori tetti */
+.roof-terracotta { border-bottom-color: #c63f17 !important; }
+.roof-brown      { border-bottom-color: #79443b !important; }
+.roof-orange     { border-bottom-color: #d84315 !important; }
+
+/* Colori intonaci */
+.h-ochre .h-body { background: #ffe082; }
+.h-cream .h-body { background: #fff3e0; }
+.h-white .h-body { background: #f5f5f5; }
+.h-rose  .h-body { background: #ffccbc; }
+
+/* PALAZZINE RESIDENZIALI DIVERSE */
+.bldg {
     position: absolute;
     bottom: 0;
-    width: 44px;
-    height: 46px;
-    background: linear-gradient(to bottom, #eceff1 0%, #cfd8dc 100%);
-    border-top: 4px solid #8d6e63;
-    border-left: 1px solid #b0bec5;
-    border-right: 1px solid #b0bec5;
-    padding: 5px 5px;
+    border-left: 1px solid rgba(0, 0, 0, 0.14);
+    border-right: 1px solid rgba(0, 0, 0, 0.14);
+    padding: 5px;
     transform-origin: bottom center;
 }
 
-.bldg-windows {
+.bldg.b-tall {
+    width: 40px;
+    height: 48px;
+}
+
+.bldg.b-wide {
+    width: 52px;
+    height: 38px;
+}
+
+.b-stone {
+    background: linear-gradient(to bottom, #eceff1 0%, #cfd8dc 100%);
+    border-top: 4px solid #795548;
+}
+
+.b-ochre {
+    background: linear-gradient(to bottom, #ffe0b2 0%, #ffcc80 100%);
+    border-top: 4px solid #a1887f;
+}
+
+.b-white {
+    background: linear-gradient(to bottom, #fafafa 0%, #e0e0e0 100%);
+    border-top: 4px solid #8d6e63;
+}
+
+.bldg.b-tall .b-win {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 4px;
 }
 
-.bldg-windows span {
-    height: 7px;
+.bldg.b-wide .b-win {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+}
+
+.b-win span {
+    height: 6px;
     background: #455a64;
     border-radius: 1px;
 }
