@@ -231,10 +231,12 @@ body {
 }
 
 .arcade-credit {
-    margin: 10px 0 0 0;
-    font-size: 0.85rem;
+    margin: 12px 0 0 0;
+    font-size: 1.1rem;
+    font-weight: bold;
     color: #00e676;
-    letter-spacing: 1px;
+    letter-spacing: 1.2px;
+    text-shadow: 0 0 8px rgba(0, 230, 118, 0.35);
 }
 
 /* --- MENU PRINCIPALE SU SFONDO SCURO --- */
@@ -346,10 +348,13 @@ body {
 }
 
 .menu-credit {
-    margin-top: 14px;
-    font-size: 12px;
+    margin-top: 16px;
+    font-size: 16px;
+    font-weight: bold;
     color: #00e676;
     font-family: 'Courier New', Courier, monospace;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(0, 230, 118, 0.35);
 }
 
 #leaderboard {
@@ -510,11 +515,11 @@ body {
     z-index: 14;
 }
 
-/* --- TRANSIZIONE A MURO TRA BAR E ESTERNO --- */
+/* --- TRANSIZIONE A MURO FLUIDA IN ENTRATA E IN USCITA --- */
 #wallTransition {
     position: absolute;
     top: 0;
-    left: 100%;
+    left: 105%;
     width: 100%;
     height: 100%;
     background: repeating-linear-gradient(
@@ -531,6 +536,7 @@ body {
     align-items: center;
     z-index: 20;
     pointer-events: none;
+    will-change: left, opacity;
 }
 
 .wall-door-badge {
@@ -545,14 +551,15 @@ body {
 }
 
 #wallTransition.wipe-active {
-    animation: wallWipeAcross 1.35s ease-in-out forwards;
+    animation: wallWipeAcross 1.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
 }
 
 @keyframes wallWipeAcross {
-    0%   { left: 100%; }
-    42%  { left: 0%; }
-    58%  { left: 0%; }
-    100% { left: -105%; }
+    0%   { left: 105%; opacity: 1; }
+    38%  { left: 0%;   opacity: 1; }
+    56%  { left: 0%;   opacity: 1; }
+    90%  { left: -105%; opacity: 1; }
+    100% { left: -115%; opacity: 0; }
 }
 
 /* --- 1. NUVOLE LENTE IN SECONDO PIANO --- */
@@ -672,30 +679,154 @@ body {
     100% { left: -165px; transform: translateY(0px); }
 }
 
-/* --- 3. CONTESTO VISIVO + OSPEDALE LE SCOTTE INTERO SULLA COLLINA --- */
+/* --- 3. COLLINA SENESE CON CASETTE, PALAZZINE, ALBERI E LE SCOTTE --- */
 #bgHillFar {
     position: absolute;
     bottom: 32px;
     left: -5%;
     width: 110%;
-    height: 115px;
+    height: 124px;
     background: linear-gradient(to bottom, #9ccc65 0%, #7cb342 100%);
     border-radius: 55% 45% 0 0 / 38% 48% 0 0;
     pointer-events: none;
     z-index: 1;
 }
 
-#hospitalBg {
+#hillScenery {
     position: absolute;
     bottom: 56px;
-    right: 4%;
-    width: 380px;
-    height: 142px;
+    left: 0;
+    width: 100%;
+    height: 120px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Cipressi toscani */
+.scenery-cypress {
+    position: absolute;
+    bottom: 0;
+    width: 14px;
+    height: 52px;
+    background: linear-gradient(to right, #2e7d32 0%, #1b5e20 100%);
+    border-radius: 50% 50% 25% 25% / 75% 75% 15% 15%;
+    box-shadow: inset 2px 0 0 rgba(129, 199, 132, 0.35);
+}
+
+.scenery-cypress::after {
+    content: "";
+    position: absolute;
+    bottom: -4px;
+    left: 5px;
+    width: 4px;
+    height: 6px;
+    background: #5d4037;
+}
+
+/* Alberi a chioma tonda */
+.scenery-tree {
+    position: absolute;
+    bottom: 0;
+    width: 30px;
+    height: 36px;
+    transform-origin: bottom center;
+}
+
+.scenery-tree::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 12px;
+    width: 6px;
+    height: 12px;
+    background: #6d4c41;
+}
+
+.scenery-tree::after {
+    content: "";
+    position: absolute;
+    bottom: 9px;
+    left: 2px;
+    width: 26px;
+    height: 24px;
+    background: radial-gradient(circle at 35% 35%, #66bb6a, #2e7d32);
+    border-radius: 50%;
+}
+
+/* Casette senesi con tetto spiovente in cotto */
+.scenery-house {
+    position: absolute;
+    bottom: 0;
+    width: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: bottom center;
+}
+
+.house-roof {
+    width: 0;
+    height: 0;
+    border-left: 23px solid transparent;
+    border-right: 23px solid transparent;
+    border-bottom: 14px solid #bf360c;
+}
+
+.house-body {
+    width: 36px;
+    height: 22px;
+    background: #ffe0b2;
+    border: 1px solid #d7ccc8;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 4px;
+}
+
+.house-body span {
+    width: 6px;
+    height: 8px;
+    background: #37474f;
+    border-radius: 1px;
+}
+
+/* Palazzine residenziali sulla collina */
+.scenery-building {
+    position: absolute;
+    bottom: 0;
+    width: 44px;
+    height: 46px;
+    background: linear-gradient(to bottom, #eceff1 0%, #cfd8dc 100%);
+    border-top: 4px solid #8d6e63;
+    border-left: 1px solid #b0bec5;
+    border-right: 1px solid #b0bec5;
+    padding: 5px 5px;
+}
+
+.bldg-windows {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+}
+
+.bldg-windows span {
+    height: 7px;
+    background: #455a64;
+    border-radius: 1px;
+}
+
+/* Ospedale Le Scotte ingrandito sulla destra della collina */
+#hospitalBg {
+    position: absolute;
+    bottom: 54px;
+    right: 2%;
+    width: 450px;
+    height: 172px;
     background-image: url('images/lescottine.png');
     background-size: contain;
     background-repeat: no-repeat;
     background-position: bottom right;
-    opacity: 0.96;
+    opacity: 0.98;
     pointer-events: none;
     z-index: 3;
 }
@@ -709,7 +840,7 @@ body {
     background: linear-gradient(to bottom, #7cb342 0%, #558b2f 100%);
     border-top: 2px solid #9ccc65;
     pointer-events: none;
-    z-index: 2;
+    z-index: 3;
 }
 
 /* --- 4. VIALE / MARCIAPIEDE IN PRIMO PIANO --- */
