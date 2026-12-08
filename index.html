@@ -50,7 +50,10 @@
         </div>
 
         <p id="orientationMessage">Su smartphone gioca in orizzontale e attiva lo schermo intero!</p>
-        <input type="text" id="playerName" maxlength="28" autocomplete="name" placeholder="Nome e Cognome (es. Mario Rossi)">
+        <div class="name-inputs-row">
+            <input type="text" id="firstName" maxlength="18" autocomplete="given-name" placeholder="Nome (es. Mario)">
+            <input type="text" id="lastName" maxlength="24" autocomplete="family-name" placeholder="Cognome (es. Di Martino)">
+        </div>
         <div class="menu-buttons">
             <button id="startButton">Gioca</button>
             <button id="fullscreenButton">Schermo intero</button>
