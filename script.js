@@ -65,6 +65,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let shadowScore = 13;
     let gameStartTime = 0;
     let lastObstacleType = "siringa";
+    let lastSpawnedType = null;
 
     // Fisica del salto
     const GROUND_Y = 24;
@@ -263,7 +264,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         gameActive = true;
         gameStartTime = Date.now();
         lastFrameTime = 0;
-        nextSpawnTimer = 1.1;
+        nextSpawnTimer = 1.4;
 
         scheduleHelicopter();
         animationFrameId = requestAnimationFrame(gameLoop);
@@ -479,47 +480,73 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         }, delay);
     }
 
-    // --- OSTACOLI A TEMA SCOTTE (SIRINGA, LIBRI, BARELLA) ---
-    function spawnObstacle() {
+    // --- OSTACOLI ALTERNATI E DIFFICOLTÀ PROGRESSIVA ---
+    function pickNextObstacleType() {
+        const allTypes = ['siringa', 'libri', 'barella'];
+
+        // All'inizio fa provare una siringa singola semplice
+        if (cactusCount === 1) return 'siringa';
+
+        // Evita sempre di ripetere lo stesso tipo due volte di fila
+        const candidates = allTypes.filter(t => t !== lastSpawnedType);
+        return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function createSingleObstacle(type, startX, speed) {
         const el = document.createElement('div');
-        el.classList.add('cactus');
-        cactusCount++;
-
-        let type = 'siringa';
-        let isFast = false;
-
-        if (cactusCount <= 2) {
-            type = 'siringa';
-        } else {
-            const r = Math.random();
-            if (r < 0.38) {
-                type = 'siringa';
-                if (consecutiveJumps >= 8 && Math.random() < 0.25) {
-                    isFast = true;
-                }
-            } else if (r < 0.72) {
-                type = 'libri';
-            } else {
-                type = 'barella';
-            }
-        }
-
-        el.classList.add(type);
-        const startX = gameArea.clientWidth + 20;
+        el.classList.add('cactus', type);
         el.style.left = `${startX}px`;
         gameArea.appendChild(el);
-
-        const difficultyBonus = Math.min(score * 3.5, 180);
-        let speed = 340 + difficultyBonus;
-        if (isFast) speed *= 1.38;
-        else if (Math.random() < 0.22) speed *= 1.16;
-
         obstacles.push({ el, x: startX, speed, type });
+    }
+
+    function spawnObstacle() {
+        cactusCount++;
+
+        const type = pickNextObstacleType();
+        lastSpawnedType = type;
+
+        const baseStartX = gameArea.clientWidth + 20;
+
+        // Difficoltà progressiva:
+        // - Da 0 a 5 punti: velocità bassa (290 -> 325 px/s)
+        // - Da 6 a 15 punti: velocità media (330 -> 410 px/s)
+        // - Oltre 15 punti: velocità alta fino a 530 px/s
+        const speedIncrease = Math.min(score * 7.5, 240);
+        let speed = 290 + speedIncrease;
+
+        // A difficoltà media/alta qualche ostacolo arriva ancora più veloce
+        if (score >= 7 && Math.random() < Math.min(0.15 + score * 0.012, 0.45)) {
+            speed *= 1.22;
+        }
+
+        createSingleObstacle(type, baseStartX, speed);
+
+        // Andando avanti (da score >= 10), talvolta genera un secondo ostacolo ravvicinato (ostacolo doppio!)
+        const doubleChance = score < 10 ? 0 : Math.min(0.14 + (score - 10) * 0.015, 0.42);
+        if (Math.random() < doubleChance) {
+            // Il secondo elemento del blocco doppio è diverso dal primo (es. siringa + libri, o siringa + siringa se siringa)
+            const pairOptions = type === 'barella'
+                ? ['siringa']
+                : ['siringa', 'libri'].filter(t => t !== type || type === 'siringa');
+            const secondType = pairOptions[Math.floor(Math.random() * pairOptions.length)];
+
+            // Distanza calibrata in base alla velocità:
+            // - Ravvicinato (salto singolo lungo) oppure leggermente distanziato (doppio salto rapido)
+            const isTightCluster = Math.random() < 0.55;
+            const gapPx = isTightCluster
+                ? Math.round(52 + speed * 0.06)
+                : Math.round(165 + speed * 0.22);
+
+            createSingleObstacle(secondType, baseStartX + gapPx, speed);
+            lastSpawnedType = secondType;
+        }
     }
 
     function clearObstacles() {
         obstacles.forEach(obs => obs.el.remove());
         obstacles = [];
+        lastSpawnedType = null;
     }
 
     function checkCollision(obsEl) {
@@ -566,8 +593,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         nextSpawnTimer -= dt;
         if (nextSpawnTimer <= 0) {
             spawnObstacle();
-            const minGap = Math.max(0.88, 1.32 - score * 0.005);
-            nextSpawnTimer = minGap + Math.random() * 0.9;
+            // All'inizio intervallo più rilassato (1.6s - 2.4s), poi più serrato (0.9s - 1.55s)
+            const minGap = Math.max(0.9, 1.65 - score * 0.028);
+            const randomExtra = Math.max(0.55, 0.85 - score * 0.01);
+            nextSpawnTimer = minGap + Math.random() * randomExtra;
         }
 
         for (let i = obstacles.length - 1; i >= 0; i--) {
@@ -581,7 +610,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 return;
             }
 
-            if (obs.x < -110) {
+            if (obs.x < -120) {
                 obs.el.remove();
                 obstacles.splice(i, 1);
                 updateScore(score + 1);
@@ -625,7 +654,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         gameActive = true;
         lastFrameTime = 0;
-        nextSpawnTimer = 1.0;
+        nextSpawnTimer = 1.1;
         if (!isHeliInSky) scheduleHelicopter();
         animationFrameId = requestAnimationFrame(gameLoop);
     });
@@ -657,11 +686,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         lives = 3;
         cactusCount = 0;
         consecutiveJumps = 0;
+        lastSpawnedType = null;
         dinoBottom = GROUND_Y;
         velocityY = 0;
         isJumping = false;
         lastFrameTime = 0;
-        nextSpawnTimer = 1.2;
+        nextSpawnTimer = 1.4;
 
         updateLivesDisplay();
         updateScore(0);
