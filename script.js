@@ -75,6 +75,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const JUMP_FORCE = 11.5;
     let isJumping = false;
 
+    // Animazione rimbalzo morte
+    let deathAnimFrameId = null;
+
     // Ostacoli e timing
     let obstacles = [];
     let cactusCount = 0;
@@ -123,10 +126,50 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         dino.style.backgroundPosition = `-${col * activeFrameW + xOffset}px -${row * activeFrameH - yTrim}px`;
     }
 
-    function setDeadPose() {
-        dinoBottom = GROUND_Y - 4;
-        dino.style.bottom = `${dinoBottom}px`;
+    function clearDeathBounce() {
+        if (deathAnimFrameId) {
+            cancelAnimationFrame(deathAnimFrameId);
+            deathAnimFrameId = null;
+        }
+    }
+
+    // Animazione fisica quando muori: pasa subito allo sprite sdraiato, sussulta verso l'alto,
+    // ricade sul marciapiede con gravità e fa un piccolo rimbalzo finale prima del popup
+    function playDeathBounce(onComplete) {
+        clearDeathBounce();
         setDinoSprite(2, 5, 2);
+
+        const restingY = GROUND_Y - 4;
+        // Se era già in salto verso l'alto conserva slancio, altrimenti fa un saltello d'impatto
+        let bounceVel = Math.max(velocityY * 0.45 + 4.8, 6.2);
+        let bouncesLeft = 1;
+        let prevTime = performance.now();
+
+        function step(now) {
+            const dt = Math.min((now - prevTime) / 1000, 0.05);
+            prevTime = now;
+
+            dinoBottom += bounceVel * (dt * 60);
+            bounceVel += GRAVITY * (dt * 60);
+
+            if (dinoBottom <= restingY) {
+                dinoBottom = restingY;
+                if (bouncesLeft > 0) {
+                    bouncesLeft--;
+                    bounceVel = 3.1; // Micro-rimbalzo sul marciapiede
+                } else {
+                    dino.style.bottom = `${restingY}px`;
+                    deathAnimFrameId = null;
+                    if (onComplete) onComplete();
+                    return;
+                }
+            }
+
+            dino.style.bottom = `${dinoBottom}px`;
+            deathAnimFrameId = requestAnimationFrame(step);
+        }
+
+        deathAnimFrameId = requestAnimationFrame(step);
     }
 
     // --- 1. PRECARICAMENTO REALE ASSET + SPLASH SCREEN ARCADE ---
@@ -483,13 +526,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     // --- OSTACOLI ALTERNATI E DIFFICOLTÀ PROGRESSIVA ---
     function pickNextObstacleType() {
-        // I primi 2 ostacoli sono facili (siringa e libri)
         if (cactusCount === 1) return 'siringa';
         if (cactusCount === 2) return 'libri';
 
         const allTypes = ['siringa', 'libri', 'barella', 'laurea'];
-
-        // Evita sempre di ripetere lo stesso ostacolo due volte di fila
         const candidates = allTypes.filter(t => t !== lastSpawnedType);
         return candidates[Math.floor(Math.random() * candidates.length)];
     }
@@ -510,14 +550,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         const baseStartX = gameArea.clientWidth + 20;
 
-        // Difficoltà progressiva:
-        // - Da 0 a 5 punti: velocità bassa (290 -> 325 px/s)
-        // - Da 6 a 15 punti: velocità media (330 -> 410 px/s)
-        // - Oltre 15 punti: velocità alta fino a 530 px/s
         const speedIncrease = Math.min(score * 7.5, 240);
         let speed = 290 + speedIncrease;
 
-        // La laurea (come nella vita reale!) ogni tanto scatta più veloce anche a punteggi medi
         if (type === 'laurea' && score >= 4 && Math.random() < 0.45) {
             speed *= 1.24;
         } else if (score >= 7 && Math.random() < Math.min(0.15 + score * 0.012, 0.45)) {
@@ -526,7 +561,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         createSingleObstacle(type, baseStartX, speed);
 
-        // Andando avanti (da score >= 10), talvolta genera un secondo ostacolo ravvicinato (ostacolo doppio!)
         const doubleChance = score < 10 ? 0 : Math.min(0.14 + (score - 10) * 0.015, 0.42);
         if (Math.random() < doubleChance) {
             const smallAndMed = ['siringa', 'laurea', 'libri'];
@@ -631,19 +665,25 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         cancelAnimationFrame(animationFrameId);
         pauseHelicopterTimer();
         gameArea.classList.add('paused');
-        setDeadPose();
 
-        if (lives > 0) {
-            document.getElementById('remainingLives').textContent = lives;
-            document.getElementById('lifeLostMessage').style.display = 'block';
-        } else {
+        if (lives <= 0) {
             const totalDuration = Date.now() - gameStartTime;
             saveScore(score, totalDuration);
-            showGameOverScreen();
         }
+
+        // Esegue il salto/rimbalzo da sdraiato e poi mostra il messaggio
+        playDeathBounce(() => {
+            if (lives > 0) {
+                document.getElementById('remainingLives').textContent = lives;
+                document.getElementById('lifeLostMessage').style.display = 'block';
+            } else {
+                showGameOverScreen();
+            }
+        });
     }
 
     document.getElementById("closePopup").addEventListener("click", () => {
+        clearDeathBounce();
         document.getElementById("lifeLostMessage").style.display = "none";
         clearObstacles();
         setDinoScale(1);
@@ -693,6 +733,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     function startGame() {
         if (gameActive || introActive) return;
 
+        clearDeathBounce();
         lives = 3;
         cactusCount = 0;
         consecutiveJumps = 0;
@@ -724,6 +765,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     function resetGame() {
         gameActive = false;
+        clearDeathBounce();
         cancelAnimationFrame(animationFrameId);
         clearObstacles();
         clearHelicopters();
