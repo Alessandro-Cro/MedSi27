@@ -3,10 +3,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
 (() => {
     // =========================================================================
-    // DATA SCADENZA SFIDA (Modifica questa data quando decidi la chiusura!)
+    // DATA SCADENZA SFIDA (22 Dicembre 2026 alle 24:00)
     // Formato: "AAAA-MM-GGTHH:MM:SS"
     // =========================================================================
-    const DEADLINE_DATE = "2026-12-20T23:59:59";
+    const DEADLINE_DATE = "2026-12-22T23:59:59";
 
     const firebaseConfig = {
         apiKey: "AIzaSyB4hmY1DIjID2DuYyiXTFZDUP3dNIU8V1s",
@@ -35,7 +35,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const startScreen = document.getElementById('startScreen');
     const startButton = document.getElementById('startButton');
     const fullscreenButton = document.getElementById('fullscreenButton');
-    const playerNameInput = document.getElementById('playerName');
+    const firstNameInput = document.getElementById('firstName');
+    const lastNameInput = document.getElementById('lastName');
     const leaderboard = document.getElementById('leaderboard');
     const countdownTimerEl = document.getElementById('countdownTimer');
 
@@ -243,13 +244,14 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         });
     }
 
-    // --- 2. CONTO ALLA ROVESCIA ---
+    // --- 2. CONTO ALLA ROVESCIA E BLOCCO CLASSIFICA ---
     function isChallengeExpired() {
         return Date.now() >= new Date(DEADLINE_DATE).getTime();
     }
 
     function startCountdown() {
         const targetTime = new Date(DEADLINE_DATE).getTime();
+        let wasExpired = isChallengeExpired();
 
         function updateTimer() {
             const now = Date.now();
@@ -258,6 +260,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             if (diff <= 0) {
                 countdownTimerEl.textContent = "SFIDA TERMINATA!";
                 countdownTimerEl.style.color = "#ff5252";
+                if (!wasExpired) {
+                    wasExpired = true;
+                    updateLeaderboard();
+                }
                 return;
             }
 
@@ -701,18 +707,29 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     });
 
     function getCrashMessage(type) {
-        if (type === 'laurea') {
-            const laureaJokes = [
-                "🎓 Hai preso la laurea... almeno qui, visto che nella vita reale non succederà mai!",
-                "🎓 Complimenti Dottore! Peccato che fuori dalle Scotte ti manchino ancora 18 esami!",
-                "🎓 Laureato al primo tentativo! Svegliati, era solo un'allucinazione da sessione!",
-                "🎓 Hai centrato la laurea in pieno: l'unico modo in cui la vedrai quest'anno!"
-            ];
-            return laureaJokes[Math.floor(Math.random() * laureaJokes.length)];
-        }
-        if (type === 'barella') return "🏥 Travolto da una barella in corsa!";
-        if (type === 'libri') return "📚 Schiacciato dal mattoncino di Anatomia!";
-        return "💉 Punto da una siringa a tradimento!";
+        const messages = {
+            laurea: [
+                "🎓 Continua a collezionare le foglie degli altri",
+                "🎓 La laurea rimarrà solo un sogno"
+            ],
+            barella: [
+                "🏥 Ti ha colpito una barella in corsa",
+                "🏥 Hai perso, chiama il 2222",
+                "🏥 Hai vinto un codice rosso in PS"
+            ],
+            siringa: [
+                "💉 Corri dalla Montagnani",
+                "💉 Stai piangendo perché hai perso? Bolo di fisiologica in vena per reidratare"
+            ],
+            libri: [
+                "📚 Schiacciato dal mattoncino di anatomia",
+                "📚 Torna al prossimo appello",
+                "📚 Il Netter ti ha fatto lo sgambetto"
+            ]
+        };
+
+        const pool = messages[type] || messages.siringa;
+        return pool[Math.floor(Math.random() * pool.length)];
     }
 
     function showGameOverScreen() {
@@ -782,7 +799,16 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     document.getElementById('restartGame').addEventListener('click', resetGame);
 
-    function formatFullName(raw) {
+    function formatFirstName(raw) {
+        const cleaned = raw
+            .replace(/[.#$\[\]\/0-9_!?"@%^&*()+=<>~`\\|;:]/g, "")
+            .trim();
+
+        if (!cleaned) return "";
+        return (cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase()).slice(0, 18);
+    }
+
+    function formatLastName(raw) {
         const cleaned = raw
             .replace(/[.#$\[\]\/0-9_!?"@%^&*()+=<>~`\\|;:]/g, "")
             .replace(/\s+/g, " ")
@@ -792,21 +818,28 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
         return cleaned
             .split(" ")
-            .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+            .map(word => {
+                if (word.includes("'")) {
+                    return word
+                        .split("'")
+                        .map(part => part ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : "")
+                        .join("'");
+                }
+                return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+            })
             .join(" ")
-            .slice(0, 28);
-    }
-
-    function isValidFullName(formatted) {
-        const parts = formatted.split(" ").filter(p => p.length >= 2);
-        return parts.length >= 2;
+            .slice(0, 24);
     }
 
     function updateLeaderboard() {
         const top5Query = query(ref(db, "leaderboard_medicina"), orderByChild("score"), limitToLast(5));
 
         get(top5Query).then((snapshot) => {
-            let html = "<h2>🏆 Top 5 MedSi27 🏆</h2>";
+            const locked = isChallengeExpired();
+            let html = locked
+                ? "<h2>🏆 Classifica Finale MedSi27 🏆</h2>"
+                : "<h2>🏆 Top 5 MedSi27 🏆</h2>";
+
             if (snapshot.exists()) {
                 const entries = [];
                 snapshot.forEach((child) => {
@@ -823,6 +856,11 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             } else {
                 html += "<p>Nessun punteggio</p>";
             }
+
+            if (locked) {
+                html += `<p style="color:#ff8a80; font-size:11px; margin-top:6px;">🔒 Classifica bloccata</p>`;
+            }
+
             leaderboard.innerHTML = html;
             if (splashLeaderboardBody) splashLeaderboardBody.innerHTML = html;
         }).catch((error) => {
@@ -835,11 +873,14 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     function saveScore(finalScore, durationMs) {
         if (!playerName || finalScore <= 0) return;
+        // Passato il 22 dicembre alle 24:00 la classifica non si aggiorna più e rimane bloccata
         if (isChallengeExpired()) return;
         if (!verifyScoreIntegrity()) return;
 
         const playerRef = ref(db, "leaderboard_medicina/" + playerName);
         get(playerRef).then((snapshot) => {
+            if (isChallengeExpired()) return;
+
             const oldBest = snapshot.exists()
                 ? (typeof snapshot.val() === "object" ? snapshot.val().score : snapshot.val())
                 : 0;
@@ -855,14 +896,31 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
 
     startButton.addEventListener("click", () => {
-        const formatted = formatFullName(playerNameInput.value);
-        if (!isValidFullName(formatted)) {
-            alert("Inserisci sia Nome che Cognome validi (es. Mario Rossi)!");
-            playerNameInput.focus();
+        const rawFirst = firstNameInput.value.trim();
+        if (/\s/.test(rawFirst)) {
+            alert("Nel campo Nome inserisci solo il tuo nome (senza spazi)!");
+            firstNameInput.focus();
             return;
         }
-        playerNameInput.value = formatted;
-        playerName = formatted;
+
+        const formattedFirst = formatFirstName(rawFirst);
+        const formattedLast = formatLastName(lastNameInput.value);
+
+        if (formattedFirst.length < 2) {
+            alert("Inserisci un Nome valido (almeno 2 lettere)!");
+            firstNameInput.focus();
+            return;
+        }
+
+        if (formattedLast.replace(/\s+/g, "").length < 2) {
+            alert("Inserisci un Cognome valido (es. Rossi o Di Martino)!");
+            lastNameInput.focus();
+            return;
+        }
+
+        firstNameInput.value = formattedFirst;
+        lastNameInput.value = formattedLast;
+        playerName = `${formattedFirst} ${formattedLast}`;
         startGame();
     });
 
