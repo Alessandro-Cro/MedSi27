@@ -103,24 +103,48 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         setDinoSprite(2, 5, 2);
     }
 
-    // --- 1. SPLASH SCREEN ARCADE INIZIALE ---
+    // --- 1. PRECARICAMENTO REALE ASSET + SPLASH SCREEN ARCADE ---
     function initArcadeSplash() {
-        let progress = 0;
-        const loadInterval = setInterval(() => {
-            progress += Math.floor(Math.random() * 25) + 15;
-            if (progress >= 100) {
-                progress = 100;
-                arcadeLoaderBar.style.width = "100%";
-                arcadeStatusText.textContent = "READY!";
-                arcadeEnterBtn.style.display = "inline-block";
-                clearInterval(loadInterval);
-            } else {
-                arcadeLoaderBar.style.width = `${progress}%`;
-            }
-        }, 160);
+        const assetsToPreload = [
+            'images/bar.jpeg',
+            'images/enzo.png',
+            'images/doc1.png',
+            'images/lescottine.png',
+            'images/pegaso2.png',
+            'images/cactus-sprite.png'
+        ];
+
+        let loadedCount = 0;
+        let assetsReady = false;
+        const total = assetsToPreload.length;
+
+        function finishLoading() {
+            if (assetsReady) return;
+            assetsReady = true;
+            arcadeLoaderBar.style.width = "100%";
+            arcadeStatusText.textContent = "READY! (CAFFÈ PRONTO)";
+            arcadeEnterBtn.style.display = "inline-block";
+        }
+
+        assetsToPreload.forEach((src) => {
+            const img = new Image();
+            img.onload = img.onerror = () => {
+                loadedCount++;
+                const pct = Math.round((loadedCount / total) * 100);
+                arcadeLoaderBar.style.width = `${pct}%`;
+                arcadeStatusText.textContent = `LOADING ASSETS... ${pct}%`;
+                if (loadedCount >= total) {
+                    setTimeout(finishLoading, 250);
+                }
+            };
+            img.src = src;
+        });
+
+        // Fallback di sicurezza nel caso una connessione lentissima impieghi più di 4 secondi
+        setTimeout(finishLoading, 4000);
 
         function enterMainMenu() {
-            if (progress < 100) return;
+            if (!assetsReady) return;
             arcadeSplash.style.display = 'none';
             startScreen.style.display = 'flex';
             leaderboard.style.display = 'block';
@@ -164,9 +188,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         setInterval(updateTimer, 1000);
     }
 
-    // --- 3. SEQUENZA INTRODUTTIVA AL BAR CON ENZO + TRANSIZIONE A MURO ---
+    // --- 3. SEQUENZA INTRODUTTIVA AL BAR CON ENZO (PIÙ LENTA E CHIARA) ---
     function setEnzoFrame(col, row) {
-        // Griglia 4 colonne x 2 righe -> percentuali 0%, 33.333%, 66.666%, 100% su X; 0%, 100% su Y
         const xPct = (col / 3) * 100;
         const yPct = row * 100;
         enzoSprite.style.backgroundPosition = `${xPct}% ${yPct}%`;
@@ -182,12 +205,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         }
         barIntroScene.style.display = 'none';
         wallTransition.classList.remove('wipe-active');
+        wallTransition.style.animationDuration = '';
     }
 
     function launchExternalRun() {
         clearIntroSequence();
 
-        // Posizione standard di corsa all'esterno
         dino.style.left = '10%';
         dinoBottom = GROUND_Y;
         dino.style.bottom = `${GROUND_Y}px`;
@@ -209,32 +232,44 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         barIntroScene.style.display = 'block';
         wallTransition.classList.remove('wipe-active');
 
-        // Posiziona il dottore di spalle davanti al bancone (sul bollino giallo)
-        dino.style.left = '28%';
-        dino.style.bottom = '46px';
-        dino.style.transform = 'scaleX(1)';
-        setDinoSprite(1, 0); // Frame di spalle
+        // Posizionamento proporzionato di Enzo dietro al bancone anche su mobile
+        const areaH = gameArea.clientHeight || 320;
+        enzoSprite.style.bottom = `${Math.round(areaH * 0.28)}px`;
+        enzoSprite.style.left = '16%';
+        enzoSprite.style.width = '76px';
+        enzoSprite.style.height = '76px';
 
-        // Enzo porge il caffè (Frame 01 -> 03 -> 06)
+        // Dottore di spalle sul bollino giallo davanti al bancone
+        dino.style.left = '29%';
+        dino.style.bottom = `${Math.round(areaH * 0.14)}px`;
+        dino.style.transform = 'scaleX(1)';
+        setDinoSprite(1, 0);
+
+        // Fase 1 (0.0s): Enzo prepara il caffè
         setEnzoFrame(0, 0);
         barDialogue.textContent = '☕ Enzo: "Ecco il tuo caffè!"';
 
+        // Fase 2 (0.8s): Enzo porge la tazzina fumante
         introTimers.push(setTimeout(() => {
-            setEnzoFrame(2, 0); // Frame 03: porge la tazzina
-        }, 450));
+            setEnzoFrame(2, 0);
+        }, 800));
 
+        // Fase 3 (1.5s): Il dottore prende e beve il caffè al bancone
         introTimers.push(setTimeout(() => {
-            setEnzoFrame(1, 1); // Frame 06: allunga la tazzina al bancone
+            setEnzoFrame(1, 1);
             barDialogue.textContent = '☕ *Slurp!* Carica al 100%!';
-        }, 950));
+        }, 1500));
 
-        // Enzo fa il pollice in su (Frame 07) e il dottore parte di corsa verso destra!
+        // Fase 4 (2.5s): Enzo fa il pollice in su e augura buona corsa
         introTimers.push(setTimeout(() => {
-            setEnzoFrame(2, 1); // Frame 07: pollice in su
+            setEnzoFrame(2, 1);
             barDialogue.textContent = '👍 Enzo: "Vai, corri alle Scotte!"';
+        }, 2500));
 
-            dino.style.transform = 'scaleX(-1)'; // Girato verso destra
-            let runX = 28; // percentuale partenza
+        // Fase 5 (3.2s): Il dottore si gira e parte di corsa verso l'uscita!
+        introTimers.push(setTimeout(() => {
+            dino.style.transform = 'scaleX(-1)';
+            let runX = 29;
             let stepTimer = 0;
             let stepIdx = 0;
             let wallTriggered = false;
@@ -245,31 +280,32 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 const dt = Math.min((now - prevT) / 1000, 0.05);
                 prevT = now;
 
-                runX += 46 * dt; // Corsa veloce verso destra
+                runX += 34 * dt; // Velocità di corsa ben leggibile
                 dino.style.left = `${runX}%`;
 
                 stepTimer += dt;
-                if (stepTimer >= 0.08) {
+                if (stepTimer >= 0.09) {
                     stepTimer = 0;
                     stepIdx = (stepIdx + 1) % runFrames.length;
                     setDinoSprite(runFrames[stepIdx].col, runFrames[stepIdx].row);
                 }
 
-                // Quando arriva al 68% parte la transizione a muro
-                if (runX >= 68 && !wallTriggered) {
+                // Quando arriva al 64% parte la transizione a muro scorrevole (0.95s)
+                if (runX >= 64 && !wallTriggered) {
                     wallTriggered = true;
+                    wallTransition.style.animationDuration = '0.95s';
                     wallTransition.classList.add('wipe-active');
 
-                    // A metà transizione (quando il muro copre lo schermo) passa allo scenario esterno!
+                    // A metà transizione (460ms) cambia sfondo dal bar al viale esterno
                     introTimers.push(setTimeout(() => {
                         barIntroScene.style.display = 'none';
                         dino.style.left = '10%';
                         dino.style.bottom = `${GROUND_Y}px`;
-                    }, 360));
+                    }, 460));
 
                     introTimers.push(setTimeout(() => {
                         launchExternalRun();
-                    }, 750));
+                    }, 950));
                 }
 
                 if (runX < 105) {
@@ -278,7 +314,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             }
 
             introRunFrameId = requestAnimationFrame(runOutOfBar);
-        }, 1650));
+        }, 3200));
     }
 
     skipIntroBtn.addEventListener('click', (e) => {
@@ -617,7 +653,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     function saveScore(finalScore, durationMs) {
         if (!playerName || finalScore <= 0) return;
-        if (isChallengeExpired()) return; // Blocca salvataggi a countdown terminato
+        if (isChallengeExpired()) return;
         if (!verifyScoreIntegrity()) return;
 
         const playerRef = ref(db, "leaderboard_medicina/" + playerName);
