@@ -287,23 +287,33 @@ body {
     max-width: 380px;
 }
 
-#playerName {
-    padding: 10px 14px;
-    font-size: 16px;
+.name-inputs-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+#firstName,
+#lastName {
+    padding: 10px 12px;
+    font-size: 15px;
     border-radius: 6px;
     border: 2px solid #00e5ff;
     background-color: #141c2b;
     color: #ffffff;
     text-align: center;
-    width: 270px;
+    width: 210px;
     outline: none;
 }
 
-#playerName::placeholder {
+#firstName::placeholder,
+#lastName::placeholder {
     color: #90a4ae;
 }
 
-#playerName:focus {
+#firstName:focus,
+#lastName:focus {
     border-color: #ffea00;
     box-shadow: 0 0 10px rgba(255, 234, 0, 0.35);
 }
