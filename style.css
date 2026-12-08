@@ -1001,7 +1001,7 @@ body {
     z-index: 14;
 }
 
-/* OSTACOLI A TEMA SCOTTE SUL VIALE */
+/* OSTACOLI A TEMA SCOTTE SUL VIALE (contorni e ombre affinati) */
 .cactus {
     position: absolute;
     bottom: 24px;
@@ -1010,11 +1010,11 @@ body {
     background-repeat: no-repeat;
     background-position: bottom center;
     filter:
-        drop-shadow(1.5px 0 0 #090d16)
-        drop-shadow(-1.5px 0 0 #090d16)
-        drop-shadow(0 1.5px 0 #090d16)
-        drop-shadow(0 -1.5px 0 #090d16)
-        drop-shadow(0 3px 2px rgba(0, 0, 0, 0.55));
+        drop-shadow(0.8px 0 0 rgba(9, 13, 22, 0.78))
+        drop-shadow(-0.8px 0 0 rgba(9, 13, 22, 0.78))
+        drop-shadow(0 0.8px 0 rgba(9, 13, 22, 0.78))
+        drop-shadow(0 -0.8px 0 rgba(9, 13, 22, 0.78))
+        drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
 }
 
 /* Siringa compatta */
@@ -1024,28 +1024,28 @@ body {
     background-image: url('images/siringa.png');
 }
 
-/* Laurea (tocco + pergamena) piccola come la siringa con contorno scuro + bagliore dorato */
+/* Corona di laurea più grande (62x62) e ben distinguibile con bagliore dorato leggero */
 .cactus.laurea {
-    width: 46px;
-    height: 46px;
+    width: 62px;
+    height: 62px;
     background-image: url('images/laurea.png');
     filter:
-        drop-shadow(1.5px 0 0 #090d16)
-        drop-shadow(-1.5px 0 0 #090d16)
-        drop-shadow(0 1.5px 0 #090d16)
-        drop-shadow(0 -1.5px 0 #090d16)
-        drop-shadow(0 0 5px rgba(255, 215, 0, 0.7))
-        drop-shadow(0 3px 2px rgba(0, 0, 0, 0.55));
+        drop-shadow(0.8px 0 0 rgba(9, 13, 22, 0.78))
+        drop-shadow(-0.8px 0 0 rgba(9, 13, 22, 0.78))
+        drop-shadow(0 0.8px 0 rgba(9, 13, 22, 0.78))
+        drop-shadow(0 -0.8px 0 rgba(9, 13, 22, 0.78))
+        drop-shadow(0 0 3px rgba(255, 215, 0, 0.45))
+        drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
 }
 
-/* Libri invariati */
+/* Libri */
 .cactus.libri {
     width: 52px;
     height: 74px;
     background-image: url('images/libri.png');
 }
 
-/* Barella più grande e rivolta verso il medico */
+/* Barella grande e rivolta verso il medico */
 .cactus.barella {
     width: 102px;
     height: 64px;
