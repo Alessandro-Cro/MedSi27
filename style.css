@@ -444,15 +444,15 @@ body {
 /* Enzo proporzionato e ben visibile sopra il bancone a sinistra */
 #enzoSprite {
     position: absolute;
-    bottom: 43%;
-    left: 17%;
-    width: 115px;
-    height: 115px;
+    bottom: 29%;
+    left: 20%;
+    width: 120px;
+    height: 120px;
     background-image: url('images/enzo.png');
     background-size: 400% 200%;
     background-position: 0% 0%;
     background-repeat: no-repeat;
-    clip-path: inset(0 0 36% 0);
+    clip-path: inset(0 0 26% 0);
     z-index: 13;
 }
 
