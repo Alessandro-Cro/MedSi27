@@ -485,7 +485,7 @@ body {
     z-index: 12;
 }
 
-/* Enzo ingrandito dietro il bancone a sinistra */
+/* Enzo ingrandito dietro il bancone a sinistra (usa enzo.png con caffè e enzo2.png senza caffè) */
 #enzoSprite {
     position: absolute;
     bottom: 25%;
@@ -679,19 +679,33 @@ body {
     100% { left: -165px; transform: translateY(0px); }
 }
 
-/* --- 3. COLLINA SENESE CON CASETTE, PALAZZINE, ALBERI E LE SCOTTE --- */
+/* --- 3. COLLINA SENESE SU DUE LIVELLI DI PROFONDITÀ + LE SCOTTE --- */
 #bgHillFar {
     position: absolute;
     bottom: 32px;
     left: -5%;
     width: 110%;
-    height: 124px;
+    height: 128px;
     background: linear-gradient(to bottom, #9ccc65 0%, #7cb342 100%);
     border-radius: 55% 45% 0 0 / 38% 48% 0 0;
     pointer-events: none;
     z-index: 1;
 }
 
+/* Piano lontano sul crinale della collina */
+#hillFarScenery {
+    position: absolute;
+    bottom: 56px;
+    left: 0;
+    width: 100%;
+    height: 130px;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.78;
+    filter: saturate(0.85);
+}
+
+/* Piano intermedio alla base della collina */
 #hillScenery {
     position: absolute;
     bottom: 56px;
@@ -711,6 +725,7 @@ body {
     background: linear-gradient(to right, #2e7d32 0%, #1b5e20 100%);
     border-radius: 50% 50% 25% 25% / 75% 75% 15% 15%;
     box-shadow: inset 2px 0 0 rgba(129, 199, 132, 0.35);
+    transform-origin: bottom center;
 }
 
 .scenery-cypress::after {
@@ -801,6 +816,7 @@ body {
     border-left: 1px solid #b0bec5;
     border-right: 1px solid #b0bec5;
     padding: 5px 5px;
+    transform-origin: bottom center;
 }
 
 .bldg-windows {
