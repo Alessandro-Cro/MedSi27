@@ -15,7 +15,10 @@
     <div id="arcadeSplash">
         <div class="arcade-scanlines"></div>
         <div class="arcade-box">
-            <p class="arcade-top">1UP &nbsp;&nbsp;&nbsp;&nbsp; HIGH SCORE &nbsp;&nbsp;&nbsp;&nbsp; MEDSI27</p>
+            <div class="arcade-top-bar">
+                <span class="arcade-tag">MEDSI27 ARCADE</span>
+                <button id="splashHighScoreBtn" type="button">🏆 HIGH SCORE</button>
+            </div>
             <h1 class="arcade-title">🩺 MEDSI27 RUN 🏥</h1>
             <div class="arcade-loader-wrap">
                 <div id="arcadeLoaderBar" class="arcade-loader-bar"></div>
@@ -24,9 +27,17 @@
             <button id="arcadeEnterBtn" class="arcade-blink" style="display: none;">▶ PRESS START ◀</button>
             <p class="arcade-credit">Developed by ale.crociani</p>
         </div>
+
+        <!-- MODALE HIGH SCORE CLICCABILE DALLO START -->
+        <div id="splashScoreModal" style="display: none;">
+            <div class="splash-modal-content">
+                <div id="splashLeaderboardBody">Caricamento classifica...</div>
+                <button id="closeSplashScoreBtn" type="button">CHIUDI</button>
+            </div>
+        </div>
     </div>
 
-    <!-- MENU PRINCIPALE + COUNTDOWN + CLASSIFICA -->
+    <!-- MENU PRINCIPALE (SFONDO SCURO) + COUNTDOWN + CLASSIFICA -->
     <div id="startScreen" style="display: none;">
         <h1>🩺 MedSi27 Run 🏥</h1>
 
@@ -63,7 +74,7 @@
         <!-- SCENA INTRODUTTIVA: BAR DELLE SCOTTE CON ENZO -->
         <div id="barIntroScene" style="display: none;">
             <div id="enzoSprite"></div>
-            <div id="barDialogue">☕ Enzo: "Ecco il caffè, adesso corri!"</div>
+            <div id="barDialogue">☕ Enzo: "Ecco il tuo caffè!"</div>
             <button id="skipIntroBtn">Salta intro ⏭️</button>
         </div>
 
