@@ -707,30 +707,34 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     });
 
     function getCrashMessage(type) {
-        const messages = {
-            laurea: [
-                "🎓 Continua a collezionare le foglie degli altri",
-                "🎓 La laurea rimarrà solo un sogno"
-            ],
-            barella: [
-                "🏥 Ti ha colpito una barella in corsa",
-                "🏥 Hai perso, chiama il 2222",
-                "🏥 Hai vinto un codice rosso in PS"
-            ],
-            siringa: [
-                "💉 Corri dalla Montagnani",
-                "💉 Stai piangendo perché hai perso? Bolo di fisiologica in vena per reidratare"
-            ],
-            libri: [
-                "📚 Schiacciato dal mattoncino di anatomia",
-                "📚 Torna al prossimo appello",
-                "📚 Il Netter ti ha fatto lo sgambetto"
-            ]
-        };
+    const messages = {
+        laurea: [
+            "🎓 Hai preso la laurea... almeno qui, visto che nella vita reale non succederà mai!",
+            "🎓 Laureato al primo tentativo! Svegliati, era solo un'allucinazione da sessione!",
+            "🎓 Hai centrato la laurea in pieno: l'unico modo in cui la vedrai quest'anno!",
+            "🎓 Continua a collezionare le foglie degli altri",
+            "🎓 La laurea rimarrà solo un sogno"
+        ],
+        barella: [
+            "🏥 Ti ha colpito una barella in corsa",
+            "🏥 Hai perso, chiama il 2222",
+            "🏥 Hai vinto un codice rosso in PS"
+        ],
+        siringa: [
+            "💉 Punto da una siringa a tradimento!",
+            "💉 Corri dalla Montagnani",
+            "💉 Stai piangendo perché hai perso? Bolo di fisiologica in vena per reidratare"
+        ],
+        libri: [
+            "📚 Schiacciato dal mattoncino di Pediatria!",
+            "📚 Torna al prossimo appello",
+            "📚 Il Netter ti ha fatto lo sgambetto"
+        ]
+    };
 
-        const pool = messages[type] || messages.siringa;
-        return pool[Math.floor(Math.random() * pool.length)];
-    }
+    const pool = messages[type] || messages.siringa;
+    return pool[Math.floor(Math.random() * pool.length)];
+}
 
     function showGameOverScreen() {
         const gameOverText = document.getElementById('gameOverText');
