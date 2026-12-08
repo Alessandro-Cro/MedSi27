@@ -24,7 +24,7 @@
                 <div id="arcadeLoaderBar" class="arcade-loader-bar"></div>
             </div>
             <p id="arcadeStatusText" class="arcade-status">LOADING LE SCOTTE...</p>
-            <button id="arcadeEnterBtn" class="arcade-blink" style="display: none;">▶ PRESS START ◀</button>
+            <button id="arcadeEnterBtn" class="arcade-press" style="display: none;">▶ PRESS START ◀</button>
             <p class="arcade-credit">Developed by ale.crociani</p>
         </div>
 
@@ -47,7 +47,7 @@
         </div>
 
         <p id="orientationMessage">Su smartphone gioca in orizzontale e attiva lo schermo intero!</p>
-        <input type="text" id="playerName" maxlength="15" placeholder="Inserisci il tuo nome">
+        <input type="text" id="playerName" maxlength="28" autocomplete="name" placeholder="Nome e Cognome (es. Mario Rossi)">
         <div class="menu-buttons">
             <button id="startButton">Gioca</button>
             <button id="fullscreenButton">Schermo intero</button>
@@ -74,12 +74,12 @@
         <!-- SCENA INTRODUTTIVA: BAR DELLE SCOTTE CON ENZO -->
         <div id="barIntroScene" style="display: none;">
             <div id="enzoSprite"></div>
-            <div id="barDialogue">☕ Enzo: "Ecco il tuo caffè!"</div>
+            <div id="barDialogue">🧑‍⚕️ Dottore: "Ciao Enzo, un caffè grazie."</div>
         </div>
 
         <!-- TRANSIZIONE A MURO TRA BAR E VIALE ESTERNO -->
         <div id="wallTransition">
-            <div class="wall-door-badge">🏥 USCITA LE SCOTTE ➔</div>
+            <div class="wall-door-badge">🏥 USCITA DALLE SCOTTE ➔</div>
         </div>
 
         <!-- SCENARIO ESTERNO -->
