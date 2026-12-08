@@ -300,7 +300,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             barDialogue.textContent = '☕ Enzo: "Ecco il caffè!"';
         }, 2400));
 
-        // 3. (4.8s -> 7.2s) Il dottore prende il caffè: Enzo torna su (0,0) SENZA tazzina in mano!
+        // 3. (4.8s -> 7.2s) Il dottore prende il caffè: Enzo torna su (0,0) SENZA tazzina in mano
         introTimers.push(setTimeout(() => {
             setEnzoFrame(0, 0);
             setDinoSprite(0, 5);
@@ -346,9 +346,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
                 if (runX >= 64 && !wallTriggered) {
                     wallTriggered = true;
-                    wallTransition.style.animationDuration = '2s';
+                    wallTransition.style.animationDuration = '1.5s';
                     wallTransition.classList.add('wipe-active');
 
+                    // A metà transizione (720ms): il muro copre lo schermo e cambia lo scenario
                     introTimers.push(setTimeout(() => {
                         if (introRunFrameId) {
                             cancelAnimationFrame(introRunFrameId);
@@ -359,11 +360,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                         dino.style.left = '10%';
                         dino.style.bottom = `${GROUND_Y}px`;
                         setDinoSprite(0, 2);
-                    }, 675));
+                    }, 720));
 
+                    // Attende la fine completa dello scorrimento fluido (1500ms)
                     introTimers.push(setTimeout(() => {
                         launchExternalRun();
-                    }, 1350));
+                    }, 1500));
                 }
 
                 if (!wallTriggered && runX < 105) {
