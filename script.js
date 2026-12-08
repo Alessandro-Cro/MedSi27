@@ -55,7 +55,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     // Stato del gioco
     let gameActive = false;
     let introActive = false;
-    let hasPlayedIntro = false; // L'intro con Enzo viene eseguita una sola volta alla prima partita!
+    let hasPlayedIntro = false;
     let introTimers = [];
     let introRunFrameId = null;
 
@@ -65,8 +65,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let shadowScore = 13;
     let gameStartTime = 0;
 
-    // Fisica del salto
-    const GROUND_Y = 32;
+    // Fisica del salto (GROUND_Y = 24 così i piedi poggiano direttamente sul marciapiede)
+    const GROUND_Y = 24;
     let dinoBottom = GROUND_Y;
     let velocityY = 0;
     const GRAVITY = -0.68;
@@ -110,7 +110,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
 
     function setDeadPose() {
-        dinoBottom = GROUND_Y - 5;
+        dinoBottom = GROUND_Y - 4;
         dino.style.bottom = `${dinoBottom}px`;
         setDinoSprite(2, 5, 2);
     }
@@ -234,7 +234,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     function launchExternalRun() {
         clearIntroSequence();
 
-        // Ripristina scala normale 1x (48x60px) sul viale esterno
         setDinoScale(1);
         dino.style.left = '10%';
         dinoBottom = GROUND_Y;
@@ -261,53 +260,54 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         wallTransition.classList.remove('wipe-active');
 
         const areaH = gameArea.clientHeight || 320;
-        const enzoSize = Math.round(areaH * 0.38);
+        const enzoSize = Math.round(areaH * 0.48); // Enzo più grande per essere ben in scala col dottore!
 
-        // Enzo abbassato dietro il piano di marmo del bancone
-        enzoSprite.style.bottom = `${Math.round(areaH * 0.29)}px`;
-        enzoSprite.style.left = '20%';
+        // Enzo posizionato dietro al piano di marmo del bancone
+        enzoSprite.style.bottom = `${Math.round(areaH * 0.25)}px`;
+        enzoSprite.style.left = '18%';
         enzoSprite.style.width = `${enzoSize}px`;
         enzoSprite.style.height = `${enzoSize}px`;
 
-        // Dottore ingrandito (scala 2.2x = 105x132px) davanti al bancone sul bollino giallo
+        // Dottore scala 2.2x davanti al bancone sul bollino giallo
         setDinoScale(2.2);
         const baseDoctorY = Math.round(areaH * 0.11);
         dino.style.left = '33%';
         dino.style.bottom = `${baseDoctorY}px`;
         dino.style.transform = 'scaleX(1)';
-        setDinoSprite(1, 1);
+        setDinoSprite(1, 1); // Rivolto verso di noi
 
-        // 1. (0.0s) Enzo prepara il caffè
+        // 1. (0.0s) Dottore ordina il caffè
         setEnzoFrame(0, 0);
-        barDialogue.textContent = '☕ Enzo: "Ecco il tuo caffè!"';
+        barDialogue.textContent = '🧑‍⚕️ Dottore: "Ciao Enzo, un caffè grazie."';
 
-        // 2. (0.8s) Il dottore si gira di schiena verso Enzo e Enzo porge la tazzina
+        // 2. (1.3s) Il dottore si gira di schiena verso Enzo ed Enzo porge il caffè
         introTimers.push(setTimeout(() => {
             setDinoSprite(1, 0);
             setEnzoFrame(2, 0);
-        }, 800));
+            barDialogue.textContent = '☕ Enzo: "Ecco il caffè!"';
+        }, 1300));
 
-        // 3. (1.6s) Animazione Slurp!
+        // 3. (2.5s) Dottore beve il caffè (*Slurp!*) e ringrazia Enzo
         introTimers.push(setTimeout(() => {
             setEnzoFrame(1, 1);
-            barDialogue.textContent = '☕ *Slurp!* Che carica!';
             setDinoSprite(0, 5);
             dino.style.bottom = `${baseDoctorY + 5}px`;
-        }, 1600));
+            barDialogue.textContent = '☕ *Slurp!* Dottore: "Ciao Enzo, grazie!"';
+        }, 2500));
 
         introTimers.push(setTimeout(() => {
             dino.style.bottom = `${baseDoctorY}px`;
             setDinoSprite(1, 0);
-        }, 2350));
+        }, 3300));
 
-        // 4. (2.7s) Salutiamo Enzo ed Enzo risaluta
+        // 4. (3.7s) Enzo saluta augurando buona fuga dalle Scotte
         introTimers.push(setTimeout(() => {
             setDinoSprite(0, 5);
             setEnzoFrame(3, 1);
-            barDialogue.textContent = '👋 Enzo: "Ciao, corri fuori dalle Scotte!"';
-        }, 2700));
+            barDialogue.textContent = '👋 Enzo: "Ciao, buona fuga dalle Scotte!"';
+        }, 3700));
 
-        // 5. (3.8s) Il dottore si gira verso destra ed esce di corsa
+        // 5. (5.0s) Il dottore si gira verso destra ed esce di corsa
         introTimers.push(setTimeout(() => {
             dino.style.transform = 'scaleX(-1)';
             let runX = 33;
@@ -331,13 +331,11 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                     setDinoSprite(runFrames[stepIdx].col, runFrames[stepIdx].row);
                 }
 
-                // Quando arriva al 64% parte la transizione a muro scorrevole (1.35s)
                 if (runX >= 64 && !wallTriggered) {
                     wallTriggered = true;
                     wallTransition.style.animationDuration = '1.35s';
                     wallTransition.classList.add('wipe-active');
 
-                    // A metà transizione (675ms): ferma la corsa nel bar e prepara il viale esterno
                     introTimers.push(setTimeout(() => {
                         if (introRunFrameId) {
                             cancelAnimationFrame(introRunFrameId);
@@ -363,7 +361,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             }
 
             introRunFrameId = requestAnimationFrame(runOutOfBar);
-        }, 3800));
+        }, 5000));
     }
 
     // --- FUNZIONI DI GIOCO ---
@@ -641,7 +639,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         document.getElementById('gameOverScreen').style.display = 'none';
         gameArea.style.display = 'block';
 
-        // Esegue l'intro al bar con Enzo solo la prima volta; al "Rigioca" parte subito!
         if (!hasPlayedIntro) {
             playBarIntro();
         } else {
@@ -667,9 +664,27 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     document.getElementById('restartGame').addEventListener('click', resetGame);
 
-    // --- FIREBASE CLASSIFICA TOP 5 ---
-    function sanitizeName(name) {
-        return name.replace(/[.#$\[\]\/]/g, "").trim().slice(0, 15);
+    // --- NORMALIZZAZIONE NOME E COGNOME (Title Case, zero doppioni su Firebase) ---
+    function formatFullName(raw) {
+        // Rimuove caratteri vietati da Firebase e numeri/simboli strani, mantiene lettere, accentate, apostrofi e spazi
+        const cleaned = raw
+            .replace(/[.#$\[\]\/0-9_!?"@%^&*()+=<>~`\\|;:]/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        if (!cleaned) return "";
+
+        // Prima lettera maiuscola e resto minuscolo per ogni parola (es. "mario rossi" -> "Mario Rossi", "de luca" -> "De Luca")
+        return cleaned
+            .split(" ")
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+            .join(" ")
+            .slice(0, 28);
+    }
+
+    function isValidFullName(formatted) {
+        const parts = formatted.split(" ").filter(p => p.length >= 2);
+        return parts.length >= 2; // Richiede almeno Nome (2+ lettere) e Cognome (2+ lettere)
     }
 
     function updateLeaderboard() {
@@ -708,6 +723,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         if (isChallengeExpired()) return;
         if (!verifyScoreIntegrity()) return;
 
+        // Salva sempre sulla chiave normalizzata "Nome Cognome": impossibile creare doppioni con maiuscole/spazi diversi
         const playerRef = ref(db, "leaderboard_medicina/" + playerName);
         get(playerRef).then((snapshot) => {
             const oldBest = snapshot.exists()
@@ -725,12 +741,14 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
 
     startButton.addEventListener("click", () => {
-        const cleaned = sanitizeName(playerNameInput.value);
-        if (cleaned.length < 2) {
-            alert("Inserisci un nome valido (almeno 2 caratteri)!");
+        const formatted = formatFullName(playerNameInput.value);
+        if (!isValidFullName(formatted)) {
+            alert("Inserisci sia Nome che Cognome validi (es. Mario Rossi)!");
+            playerNameInput.focus();
             return;
         }
-        playerName = cleaned;
+        playerNameInput.value = formatted; // Mostra subito all'utente il nome formattato con le maiuscole giuste
+        playerName = formatted;
         startGame();
     });
 
