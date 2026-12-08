@@ -191,7 +191,6 @@ body {
     margin: 6px 0 16px 0;
 }
 
-/* Tasto PRESS START sempre visibile e cliccabile con effetto pulsante arcade */
 #arcadeEnterBtn {
     background: #ffea00;
     color: #111;
@@ -397,7 +396,6 @@ body {
     touch-action: manipulation;
 }
 
-/* Adattamento automatico a schermo intero su smartphone in orizzontale */
 @media screen and (max-width: 950px) and (orientation: landscape) {
     #gameArea {
         width: 100vw;
@@ -429,7 +427,6 @@ body {
     }
 }
 
-/* CONGELA TUTTE LE ANIMAZIONI CSS QUANDO SI PERDE UNA VITA O AL GAME OVER */
 #gameArea.paused * {
     animation-play-state: paused !important;
 }
@@ -485,7 +482,6 @@ body {
     z-index: 12;
 }
 
-/* Enzo ingrandito dietro il bancone a sinistra (usa enzo.png con caffè e enzo2.png senza caffè) */
 #enzoSprite {
     position: absolute;
     bottom: 25%;
@@ -723,7 +719,6 @@ body {
     opacity: 1;
 }
 
-/* CIPRESSI TOSCANI VARIATI */
 .cypress {
     position: absolute;
     bottom: 0;
@@ -745,23 +740,14 @@ body {
     background: #5d4037;
 }
 
-.cypress.c-thin {
-    width: 10px;
-    height: 48px;
-}
-
-.cypress.c-tall {
-    width: 14px;
-    height: 64px;
-}
-
+.cypress.c-thin { width: 10px; height: 48px; }
+.cypress.c-tall { width: 14px; height: 64px; }
 .cypress.c-wide {
     width: 16px;
     height: 52px;
     border-radius: 48% 52% 30% 30% / 70% 70% 20% 20%;
 }
 
-/* ALBERI ORGANICI A CHIOMA MULTI-LOBO (NON GEOMETRICI) */
 .tree {
     position: absolute;
     bottom: 0;
@@ -770,7 +756,6 @@ body {
     transform-origin: bottom center;
 }
 
-/* Tronco */
 .tree::before {
     content: "";
     position: absolute;
@@ -782,7 +767,6 @@ body {
     border-radius: 2px;
 }
 
-/* Chioma principale irregolare con più lobi tramite box-shadow */
 .tree::after {
     content: "";
     position: absolute;
@@ -825,7 +809,6 @@ body {
         5px -6px 0 -2px #66bb6a;
 }
 
-/* CESPUGLI NATURALI */
 .bush {
     position: absolute;
     bottom: 0;
@@ -840,7 +823,6 @@ body {
     transform-origin: bottom center;
 }
 
-/* CASETTE SENESI DIVERSE TRA LORO */
 .house {
     position: absolute;
     bottom: 0;
@@ -890,7 +872,6 @@ body {
     border-radius: 2px 2px 0 0;
 }
 
-/* Variante casetta alta / stretta */
 .house.h-tall .h-roof {
     border-left: 19px solid transparent;
     border-right: 19px solid transparent;
@@ -901,7 +882,6 @@ body {
     height: 24px;
 }
 
-/* Variante casale largo */
 .house.h-wide .h-roof {
     border-left: 27px solid transparent;
     border-right: 25px solid transparent;
@@ -912,18 +892,15 @@ body {
     height: 20px;
 }
 
-/* Colori tetti */
 .roof-terracotta { border-bottom-color: #c63f17 !important; }
 .roof-brown      { border-bottom-color: #79443b !important; }
 .roof-orange     { border-bottom-color: #d84315 !important; }
 
-/* Colori intonaci */
 .h-ochre .h-body { background: #ffe082; }
 .h-cream .h-body { background: #fff3e0; }
 .h-white .h-body { background: #f5f5f5; }
 .h-rose  .h-body { background: #ffccbc; }
 
-/* PALAZZINE RESIDENZIALI DIVERSE */
 .bldg {
     position: absolute;
     bottom: 0;
@@ -933,15 +910,8 @@ body {
     transform-origin: bottom center;
 }
 
-.bldg.b-tall {
-    width: 40px;
-    height: 48px;
-}
-
-.bldg.b-wide {
-    width: 52px;
-    height: 38px;
-}
+.bldg.b-tall { width: 40px; height: 48px; }
+.bldg.b-wide { width: 52px; height: 38px; }
 
 .b-stone {
     background: linear-gradient(to bottom, #eceff1 0%, #cfd8dc 100%);
@@ -976,7 +946,6 @@ body {
     border-radius: 1px;
 }
 
-/* Ospedale Le Scotte ingrandito sulla destra della collina */
 #hospitalBg {
     position: absolute;
     bottom: 54px;
@@ -1032,37 +1001,33 @@ body {
     z-index: 14;
 }
 
-/* OSTACOLI SUL VIALE */
+/* OSTACOLI A TEMA SCOTTE SUL VIALE */
 .cactus {
     position: absolute;
     bottom: 24px;
     z-index: 4;
-    background-image: url('images/cactus-sprite.png');
-    background-size: 576px 128px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: bottom center;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
 }
 
-.cactus.small {
-    width: 64px;
-    height: 64px;
-    background-position: -192px 0;
+.cactus.siringa {
+    width: 50px;
+    height: 50px;
+    background-image: url('images/siringa.png');
 }
 
-.cactus.large {
-    width: 64px;
-    height: 64px;
-    background-position: 0 0;
+.cactus.libri {
+    width: 48px;
+    height: 68px;
+    background-image: url('images/libri.png');
 }
 
-.cactus.wide {
-    width: 64px;
-    height: 64px;
-    background-position: -320px 0;
-}
-
-.cactus.ultrafast {
-    width: 64px;
-    height: 64px;
-    background-position: -256px 0;
+.cactus.barella {
+    width: 82px;
+    height: 52px;
+    background-image: url('images/barella.png');
 }
 
 #jumpButton {
