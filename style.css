@@ -436,17 +436,18 @@ body {
     position: absolute;
     inset: 0;
     background-image: url('images/bar.jpeg');
-    background-size: cover;
-    background-position: left bottom;
+    background-size: 100% 100%;
+    background-position: center bottom;
     z-index: 12;
 }
 
+/* Enzo proporzionato e ben visibile sopra il bancone a sinistra */
 #enzoSprite {
     position: absolute;
-    bottom: 88px;
-    left: 16%;
-    width: 76px;
-    height: 76px;
+    bottom: 43%;
+    left: 17%;
+    width: 115px;
+    height: 115px;
     background-image: url('images/enzo.png');
     background-size: 400% 200%;
     background-position: 0% 0%;
@@ -457,8 +458,8 @@ body {
 
 #barDialogue {
     position: absolute;
-    top: 46px;
-    left: 12%;
+    top: 44px;
+    left: 28%;
     background: rgba(13, 19, 32, 0.92);
     color: #ffea00;
     border: 2px solid #00e5ff;
@@ -468,20 +469,6 @@ body {
     font-weight: bold;
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
     z-index: 14;
-}
-
-#skipIntroBtn {
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
-    background: rgba(13, 19, 32, 0.85);
-    color: #fff;
-    border: 1px solid #00e5ff;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 0.85rem;
-    cursor: pointer;
-    z-index: 16;
 }
 
 /* --- TRANSIZIONE A MURO TRA BAR E ESTERNO --- */
@@ -698,7 +685,7 @@ body {
     z-index: 4;
 }
 
-/* IL MEDICO (Dimensioni identiche: 48x60px sia nel bar che fuori) */
+/* IL MEDICO (48x60px all'esterno; viene scalato a 72x90px dentro il bar) */
 #dino {
     position: absolute;
     bottom: 32px;
