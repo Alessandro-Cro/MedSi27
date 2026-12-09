@@ -836,13 +836,13 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
 
     function updateLeaderboard() {
-        const top5Query = query(ref(db, "leaderboard_medicina"), orderByChild("score"), limitToLast(5));
+        const top10Query = query(ref(db, "leaderboard_medicina"), orderByChild("score"), limitToLast(10));
 
-        get(top5Query).then((snapshot) => {
+        get(top10Query).then((snapshot) => {
             const locked = isChallengeExpired();
             let html = locked
                 ? "<h2>🏆 Classifica Finale MedSi27 🏆</h2>"
-                : "<h2>🏆 Top 5 MedSi27 🏆</h2>";
+                : "<h2>🏆 Top 10 MedSi27 🏆</h2>";
 
             if (snapshot.exists()) {
                 const entries = [];
@@ -853,7 +853,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 });
                 entries.sort((a, b) => b.score - a.score);
 
-                const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+                const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
                 entries.forEach((entry, i) => {
                     html += `<p>${medals[i]} ${entry.name} - <strong>${entry.score}</strong> pt</p>`;
                 });
