@@ -1,4 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-auth.js";
 import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
 
 (() => {
@@ -20,7 +21,15 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getDatabase(app);
+
+    let currentUid = null;
+    signInAnonymously(auth)
+        .then((cred) => {
+            currentUid = cred.user.uid;
+        })
+        .catch((err) => console.error("Errore auth anonima:", err));
 
     // Elementi DOM
     const arcadeSplash = document.getElementById('arcadeSplash');
@@ -64,6 +73,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let lives = 3;
     let score = 0;
     let shadowScore = 13;
+    let jumpCount = 0;
     let gameStartTime = 0;
     let lastObstacleType = "siringa";
     let lastSpawnedType = null;
@@ -115,6 +125,23 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         <path fill="#37474f" d="M2 1h3v1h1V1h3v1h1v3H9v2H8v1H6v1H5V8H3V7H2V5H1V2h1V1z"/>
     </svg>`;
 
+    function getLocalAttempts(name) {
+        try {
+            const raw = localStorage.getItem(`medsi27_attempts_${name}`);
+            return parseInt(raw, 10) || 0;
+        } catch {
+            return 0;
+        }
+    }
+
+    function incrementLocalAttempts(name) {
+        const next = getLocalAttempts(name) + 1;
+        try {
+            localStorage.setItem(`medsi27_attempts_${name}`, String(next));
+        } catch {}
+        return next;
+    }
+
     function setDinoScale(scale) {
         activeFrameW = 48 * scale;
         activeFrameH = 60 * scale;
@@ -134,14 +161,11 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         }
     }
 
-    // Animazione fisica quando muori: pasa subito allo sprite sdraiato, sussulta verso l'alto,
-    // ricade sul marciapiede con gravità e fa un piccolo rimbalzo finale prima del popup
     function playDeathBounce(onComplete) {
         clearDeathBounce();
         setDinoSprite(2, 5, 2);
 
         const restingY = GROUND_Y - 4;
-        // Se era già in salto verso l'alto conserva slancio, altrimenti fa un saltello d'impatto
         let bounceVel = Math.max(velocityY * 0.45 + 4.8, 6.2);
         let bouncesLeft = 1;
         let prevTime = performance.now();
@@ -157,7 +181,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 dinoBottom = restingY;
                 if (bouncesLeft > 0) {
                     bouncesLeft--;
-                    bounceVel = 3.1; // Micro-rimbalzo sul marciapiede
+                    bounceVel = 3.1;
                 } else {
                     dino.style.bottom = `${restingY}px`;
                     deathAnimFrameId = null;
@@ -343,18 +367,15 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         dino.style.transform = 'scaleX(1)';
         setDinoSprite(1, 1);
 
-        // 1. Dottore ordina il caffè
         setEnzoFrame(0, 0, 'images/enzo.png');
         barDialogue.textContent = '🧑‍⚕️ Dottore: "Ciao Enzo, un caffè grazie."';
 
-        // 2. Enzo porge il caffè
         introTimers.push(setTimeout(() => {
             setDinoSprite(1, 0);
             setEnzoFrame(2, 0, 'images/enzo.png');
             barDialogue.textContent = '☕ Enzo: "Ecco il caffè!"';
         }, 2400));
 
-        // 3. Dottore prende il caffè: Enzo passa su enzo2.png (pollice in su senza tazzina)
         introTimers.push(setTimeout(() => {
             setEnzoFrame(2, 1, 'images/enzo2.png');
             setDinoSprite(0, 5);
@@ -367,14 +388,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             setDinoSprite(1, 0);
         }, 6200));
 
-        // 4. Enzo saluta con la mano (enzo2.png)
         introTimers.push(setTimeout(() => {
             setDinoSprite(0, 5);
             setEnzoFrame(3, 1, 'images/enzo2.png');
             barDialogue.textContent = '👋 Enzo: "Ciao, buona fuga dalle Scotte!"';
         }, 7200));
 
-        // 5. Dottore esce di corsa verso destra
         introTimers.push(setTimeout(() => {
             dino.style.transform = 'scaleX(-1)';
             let runX = 33;
@@ -454,6 +473,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         if (!gameActive || introActive || isJumping) return;
 
         isJumping = true;
+        jumpCount++;
         velocityY = JUMP_FORCE;
         setDinoSprite(1, 5, 2, -5);
     }
@@ -677,7 +697,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             saveScore(score, totalDuration);
         }
 
-        // Esegue il salto/rimbalzo da sdraiato e poi mostra il messaggio
         playDeathBounce(() => {
             if (lives > 0) {
                 document.getElementById('remainingLives').textContent = lives;
@@ -707,34 +726,36 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     });
 
     function getCrashMessage(type) {
-    const messages = {
-        laurea: [
-            "🎓 Hai preso la laurea... almeno qui, visto che nella vita reale non succederà mai!",
-            "🎓 Laureato al primo tentativo! Svegliati, era solo un'allucinazione da sessione!",
-            "🎓 Hai centrato la laurea in pieno: l'unico modo in cui la vedrai quest'anno!",
-            "🎓 Continua a collezionare le foglie degli altri",
-            "🎓 La laurea rimarrà solo un sogno"
-        ],
-        barella: [
-            "🏥 Ti ha colpito una barella in corsa",
-            "🏥 Hai perso, chiama il 2222",
-            "🏥 Hai vinto un codice rosso in PS"
-        ],
-        siringa: [
-            "💉 Punto da una siringa a tradimento!",
-            "💉 Corri dalla Montagnani",
-            "💉 Stai piangendo perché hai perso? Bolo di fisiologica in vena per reidratare"
-        ],
-        libri: [
-            "📚 Schiacciato dal mattoncino di Pediatria!",
-            "📚 Torna al prossimo appello",
-            "📚 Il Netter ti ha fatto lo sgambetto"
-        ]
-    };
+        const messages = {
+            laurea: [
+                "🎓 Hai preso la laurea... almeno qui, visto che nella vita reale non succederà mai!",
+                "🎓 Complimenti Dottore! Peccato che fuori dalle Scotte ti manchino ancora 18 esami!",
+                "🎓 Laureato al primo tentativo! Svegliati, era solo un'allucinazione da sessione!",
+                "🎓 Hai centrato la laurea in pieno: l'unico modo in cui la vedrai quest'anno!",
+                "🎓 Continua a collezionare le foglie degli altri",
+                "🎓 La laurea rimarrà solo un sogno"
+            ],
+            barella: [
+                "🏥 Travolto da una barella in corsa!",
+                "🏥 Ti ha colpito una barella in corsa",
+                "🏥 Hai perso, chiama il 2222",
+                "🏥 Hai vinto un codice rosso in PS"
+            ],
+            siringa: [
+                "💉 Punto da una siringa a tradimento!",
+                "💉 Corri dalla Montagnani",
+                "💉 Stai piangendo perché hai perso? Bolo di fisiologica in vena per reidratare"
+            ],
+            libri: [
+                "📚 Schiacciato dal mattoncino di anatomia",
+                "📚 Torna al prossimo appello",
+                "📚 Il Netter ti ha fatto lo sgambetto"
+            ]
+        };
 
-    const pool = messages[type] || messages.siringa;
-    return pool[Math.floor(Math.random() * pool.length)];
-}
+        const pool = messages[type] || messages.siringa;
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
 
     function showGameOverScreen() {
         const gameOverText = document.getElementById('gameOverText');
@@ -754,10 +775,13 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     function startGame() {
         if (gameActive || introActive) return;
 
+        incrementLocalAttempts(playerName);
+
         clearDeathBounce();
         lives = 3;
         cactusCount = 0;
         consecutiveJumps = 0;
+        jumpCount = 0;
         lastSpawnedType = null;
         dinoBottom = GROUND_Y;
         velocityY = 0;
@@ -875,24 +899,44 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         });
     }
 
-    function saveScore(finalScore, durationMs) {
+    async function saveScore(finalScore, durationMs) {
         if (!playerName || finalScore <= 0) return;
-        // Passato il 22 dicembre alle 24:00 la classifica non si aggiorna più e rimane bloccata
         if (isChallengeExpired()) return;
         if (!verifyScoreIntegrity()) return;
 
+        let uid = currentUid || (auth.currentUser && auth.currentUser.uid);
+        if (!uid) {
+            try {
+                const cred = await signInAnonymously(auth);
+                uid = cred.user.uid;
+                currentUid = uid;
+            } catch (err) {
+                console.error("Impossibile autenticare per salvare:", err);
+                return;
+            }
+        }
+
+        const localAttempts = Math.max(1, getLocalAttempts(playerName));
         const playerRef = ref(db, "leaderboard_medicina/" + playerName);
+
         get(playerRef).then((snapshot) => {
             if (isChallengeExpired()) return;
 
-            const oldBest = snapshot.exists()
-                ? (typeof snapshot.val() === "object" ? snapshot.val().score : snapshot.val())
+            const existing = snapshot.exists() ? snapshot.val() : null;
+            const oldBest = existing
+                ? (typeof existing === "object" ? existing.score : existing)
+                : 0;
+            const prevDbAttempts = existing && typeof existing === "object" && existing.attempts
+                ? existing.attempts
                 : 0;
 
             if (finalScore > oldBest) {
                 set(playerRef, {
                     score: finalScore,
-                    duration: Math.round(durationMs)
+                    duration: Math.round(durationMs),
+                    attempts: Math.max(localAttempts, prevDbAttempts + 1),
+                    jumps: jumpCount,
+                    uid: uid
                 }).then(() => updateLeaderboard())
                   .catch((err) => console.error("Errore salvataggio punteggio:", err));
             }
