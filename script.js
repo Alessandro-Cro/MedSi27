@@ -3,10 +3,6 @@ import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/9
 import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
 
 (() => {
-    // =========================================================================
-    // DATA SCADENZA SFIDA (22 Dicembre 2026 alle 24:00)
-    // Formato: "AAAA-MM-GGTHH:MM:SS"
-    // =========================================================================
     const DEADLINE_DATE = "2026-12-22T23:59:59";
 
     const firebaseConfig = {
@@ -26,12 +22,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
 
     let currentUid = null;
     signInAnonymously(auth)
-        .then((cred) => {
-            currentUid = cred.user.uid;
-        })
+        .then((cred) => { currentUid = cred.user.uid; })
         .catch((err) => console.error("Errore auth anonima:", err));
 
-    // Elementi DOM
     const arcadeSplash = document.getElementById('arcadeSplash');
     const arcadeLoaderBar = document.getElementById('arcadeLoaderBar');
     const arcadeStatusText = document.getElementById('arcadeStatusText');
@@ -56,13 +49,11 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const scoreDisplay = document.getElementById('score');
     const sky = document.getElementById('sky');
 
-    // Elementi Intro Bar con Enzo & Transizione
     const barIntroScene = document.getElementById('barIntroScene');
     const enzoSprite = document.getElementById('enzoSprite');
     const barDialogue = document.getElementById('barDialogue');
     const wallTransition = document.getElementById('wallTransition');
 
-    // Stato del gioco
     let gameActive = false;
     let introActive = false;
     let hasPlayedIntro = false;
@@ -74,11 +65,14 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let score = 0;
     let shadowScore = 13;
     let jumpCount = 0;
+    let trustedJumpCount = 0;
+    let lastJumpTime = 0;
+    let pointsWithoutJump = 0;
+    let maxPointsWithoutJump = 0;
     let gameStartTime = 0;
     let lastObstacleType = "siringa";
     let lastSpawnedType = null;
 
-    // Fisica del salto
     const GROUND_Y = 24;
     let dinoBottom = GROUND_Y;
     let velocityY = 0;
@@ -86,10 +80,8 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     const JUMP_FORCE = 11.5;
     let isJumping = false;
 
-    // Animazione rimbalzo morte
     let deathAnimFrameId = null;
 
-    // Ostacoli e timing
     let obstacles = [];
     let cactusCount = 0;
     let consecutiveJumps = 0;
@@ -97,11 +89,9 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let lastFrameTime = 0;
     let animationFrameId = null;
 
-    // Gestione elicottero Pegaso 2
     let heliTimeoutId = null;
     let isHeliInSky = false;
 
-    // Dimensioni sprite medico (48x60 fuori, scalato 2.2x nel bar)
     let activeFrameW = 48;
     let activeFrameH = 60;
     const runFrames = [
@@ -113,7 +103,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     let currentFrameIndex = 0;
     let spriteAnimTimer = 0;
 
-    // Cuori pixel-art 8-bit SVG per l'HUD arcade
     const FULL_HEART_SVG = `<svg class="pixel-heart" viewBox="0 0 11 10" xmlns="http://www.w3.org/2000/svg">
         <path fill="#090d16" d="M2 0h3v1h1V0h3v1h1v1h1v3h-1v2H9v1H8v1H6v1H5V9H3V8H2V7H1V5H0V2h1V1h1V0z"/>
         <path fill="#ff1744" d="M2 1h3v1h1V1h3v1h1v3H9v2H8v1H6v1H5V8H3V7H2V5H1V2h1V1z"/>
@@ -197,7 +186,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         deathAnimFrameId = requestAnimationFrame(step);
     }
 
-    // --- 1. PRECARICAMENTO REALE ASSET + SPLASH SCREEN ARCADE ---
     function initArcadeSplash() {
         const assetsToPreload = [
             'images/bar.jpeg',
@@ -268,7 +256,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         });
     }
 
-    // --- 2. CONTO ALLA ROVESCIA E BLOCCO CLASSIFICA ---
     function isChallengeExpired() {
         return Date.now() >= new Date(DEADLINE_DATE).getTime();
     }
@@ -303,7 +290,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         setInterval(updateTimer, 1000);
     }
 
-    // --- 3. SEQUENZA INTRODUTTIVA AL BAR CON ENZO ---
     function setEnzoFrame(col, row, sheet = 'images/enzo.png') {
         const xPct = (col / 3) * 100;
         const yPct = row * 100;
@@ -450,7 +436,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         }, 9600));
     }
 
-    // --- FUNZIONI DI GIOCO ---
     function updateScore(newScore) {
         score = newScore;
         shadowScore = score * 7 + 13;
@@ -472,8 +457,15 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         if (e) e.preventDefault();
         if (!gameActive || introActive || isJumping) return;
 
+        const now = performance.now();
         isJumping = true;
         jumpCount++;
+        if (e && e.isTrusted && (now - lastJumpTime) > 220) {
+            trustedJumpCount++;
+        }
+        lastJumpTime = now;
+        pointsWithoutJump = 0;
+
         velocityY = JUMP_FORCE;
         setDinoSprite(1, 5, 2, -5);
     }
@@ -505,7 +497,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
     }
     fullscreenButton.addEventListener('click', enterFullscreen);
 
-    // --- ELICOTTERO PEGASO 2 NEL CIELO ---
     function pauseHelicopterTimer() {
         if (heliTimeoutId) {
             clearTimeout(heliTimeoutId);
@@ -550,7 +541,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         }, delay);
     }
 
-    // --- OSTACOLI ALTERNATI E DIFFICOLTÀ PROGRESSIVA ---
     function pickNextObstacleType() {
         if (cactusCount === 1) return 'siringa';
         if (cactusCount === 2) return 'libri';
@@ -676,6 +666,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 obstacles.splice(i, 1);
                 updateScore(score + 1);
                 consecutiveJumps++;
+                pointsWithoutJump++;
+                if (pointsWithoutJump > maxPointsWithoutJump) {
+                    maxPointsWithoutJump = pointsWithoutJump;
+                }
             }
         }
 
@@ -782,6 +776,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         cactusCount = 0;
         consecutiveJumps = 0;
         jumpCount = 0;
+        trustedJumpCount = 0;
+        lastJumpTime = 0;
+        pointsWithoutJump = 0;
+        maxPointsWithoutJump = 0;
         lastSpawnedType = null;
         dinoBottom = GROUND_Y;
         velocityY = 0;
@@ -931,9 +929,21 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
             }
         }
 
-        // Controllo anti-manomissione locale (es. punteggio modificato da console)
-        if (!verifyScoreIntegrity() || jumpCount < finalScore * 0.7 || durationMs < finalScore * 820) {
-            logCheatAndAlert(playerName, finalScore, durationMs, uid, "Manomissione client (score/salti/durata incoerenti)");
+        const isTampered =
+            !verifyScoreIntegrity() ||
+            jumpCount < finalScore * 0.7 ||
+            trustedJumpCount < finalScore * 0.65 ||
+            maxPointsWithoutJump >= 3 ||
+            durationMs < finalScore * 820;
+
+        if (isTampered) {
+            logCheatAndAlert(
+                playerName,
+                finalScore,
+                durationMs,
+                uid,
+                `Anomalia partita (jumps:${jumpCount}, trusted:${trustedJumpCount}, noJumpStreak:${maxPointsWithoutJump})`
+            );
             return;
         }
 
@@ -961,7 +971,7 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 }).then(() => updateLeaderboard())
                   .catch((err) => {
                       console.error("Errore salvataggio punteggio:", err);
-                      logCheatAndAlert(playerName, finalScore, durationMs, uid, "Rifiutato dalle regole Firebase (" + err.code + ")");
+                      logCheatAndAlert(playerName, finalScore, durationMs, uid, "Rifiutato da Firebase (" + err.code + ")");
                   });
             }
         }).catch((err) => console.error("Errore lettura record:", err));
@@ -996,7 +1006,6 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         startGame();
     });
 
-    // Avvio inizializzazioni
     updateLivesDisplay();
     initArcadeSplash();
     startCountdown();
