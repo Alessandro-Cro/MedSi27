@@ -899,10 +899,25 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
         });
     }
 
+    function logCheatAndAlert(name, attemptedScore, durationMs, uid, reason) {
+        const logId = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+        const logRef = ref(db, `cheat_logs/${logId}`);
+        set(logRef, {
+            player: name || "Sconosciuto",
+            score: Number(attemptedScore) || 0,
+            duration: Math.round(Number(durationMs) || 0),
+            jumps: Number(jumpCount) || 0,
+            uid: uid || "no-uid",
+            reason: reason,
+            timestamp: new Date().toLocaleString("it-IT")
+        }).catch(() => {});
+
+        alert("🚨 Ci hai provato, ma non ci sei riuscito!\nIl tuo tentativo è stato registrato.");
+    }
+
     async function saveScore(finalScore, durationMs) {
         if (!playerName || finalScore <= 0) return;
         if (isChallengeExpired()) return;
-        if (!verifyScoreIntegrity()) return;
 
         let uid = currentUid || (auth.currentUser && auth.currentUser.uid);
         if (!uid) {
@@ -914,6 +929,12 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                 console.error("Impossibile autenticare per salvare:", err);
                 return;
             }
+        }
+
+        // Controllo anti-manomissione locale (es. punteggio modificato da console)
+        if (!verifyScoreIntegrity() || jumpCount < finalScore * 0.7 || durationMs < finalScore * 820) {
+            logCheatAndAlert(playerName, finalScore, durationMs, uid, "Manomissione client (score/salti/durata incoerenti)");
+            return;
         }
 
         const localAttempts = Math.max(1, getLocalAttempts(playerName));
@@ -938,7 +959,10 @@ import { getDatabase, ref, set, get, query, orderByChild, limitToLast } from "ht
                     jumps: jumpCount,
                     uid: uid
                 }).then(() => updateLeaderboard())
-                  .catch((err) => console.error("Errore salvataggio punteggio:", err));
+                  .catch((err) => {
+                      console.error("Errore salvataggio punteggio:", err);
+                      logCheatAndAlert(playerName, finalScore, durationMs, uid, "Rifiutato dalle regole Firebase (" + err.code + ")");
+                  });
             }
         }).catch((err) => console.error("Errore lettura record:", err));
     }
